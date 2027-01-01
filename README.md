@@ -2,6 +2,12 @@
 
 Branche expérimentale. La branche main reste la version publique stable.
 
+## V2.0.7 — sensations arcade et identité visuelle
+- Trois silhouettes de zombies (forain, mécano, fêtard), réactions amplifiées, animation de chute avant disparition (quatre corps maximum, exclus des collisions et de la manche).
+- Détonations et flashs distincts par type d’arme, particules colorées, cartouche visible et clics de recharge. Sons procéduraux originaux, sans téléchargement audio.
+- Relief du sol et veinage du bois, normales alignées aux textures, lumière distincte par carte, affiches thématiques sans collision et éloignées des interactions.
+- Aucun changement des dégâts, cadences, prix, temps de rechargement ou progression. Vérifier visuellement et auditivement sur iPhone.
+
 ## V2.0.6 — rotations et sensations de tir
 - Rotation des zombies pilotée par une seule direction filtrée, angle court et vitesse de rotation plafonnée ; séparation de foule sans rotation imposée, démarche liée au déplacement réel.
 - Recul visuel par famille d’armes, rechargement progressif avec main de soutien, mouvements en marche/visée, flash positionné à la bouche de l’arme et réaction corporelle aux impacts.
@@ -39,3 +45,4 @@ Branche expérimentale. La branche main reste la version publique stable.
 Servir ce dossier via un serveur HTTP statique (par exemple `python3 -m http.server 8000`), puis ouvrir `http://localhost:8000/`. Une connexion Internet est requise pour Three.js et les polices existantes. Ne pas modifier le déploiement GitHub Pages de main pour tester cette branche.
 
 Checklist : démarrage des trois cartes, choix de manche/difficulté, tirs et armes murales, passage manche 2/3, ouverture des portes, pause/reprise, changement d'application, mort et nouvelle partie, commandes tactiles. Comparer les FPS sur un vrai iPhone avant d'intégrer à main.
+
