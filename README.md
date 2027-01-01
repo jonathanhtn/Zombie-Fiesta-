@@ -1,2 +1,2 @@
-# Zombie-Fiesta-
+# Zombie-Fiesta
 FPS Zombie en cartoon
