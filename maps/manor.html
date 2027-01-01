@@ -49,7 +49,7 @@ html{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inse
 <canvas id="mm" width="216" height="216" style="position:absolute;right:8px;top:8px;width:140px;height:105px;background:#000a;border:1px solid #fff8;pointer-events:none"></canvas>
 <div class="h" id="bar" style="left:30%;width:40%;top:60%;text-align:center;display:none"><span></span><div style="height:10px;border:2px solid #fff;border-radius:8px;overflow:hidden;background:#0008"><div style="height:100%;width:0;background:#9be04a"></div></div></div>
 <div class="h" id="nh"><span id="rd">MANCHE 1</span><div id="lb"><b></b></div><span id="lt">100/100</span></div>
-<div class="h" id="pk"></div><div class="h" id="sc"><small>JOUEUR 1</small><div><b id="pts">500</b> PTS</div></div>
+<div class="h" id="pk"></div><div class="h" id="sc"><small>JOUEUR 1</small><div><b id="pts">500</b> PTS</div><small id="perf" style="display:none"></small></div>
 <div class="h" id="zn"><b>Manoir des Automates</b><br><span id="zt"></span></div>
 <div class="h" id="bs"><span></span><div><b></b></div></div>
 <button id="am"><span><b id="ac">8</b> / <i id="ar">64</i></span><small id="an"></small></button>
@@ -61,7 +61,7 @@ html{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inse
 <button id="skip" style="left:50%;transform:translateX(-50%);top:70px;white-space:nowrap">Manche suivante</button>
 </div>
 <div id="menu"><h1>Le Manoir des Automates</h1><div id="msg">Survivez le plus de manches possible.</div>
-<div>Jouez de préférence en paysage.<br>Mobile : pouce gauche pour avancer,<br>glissez à droite pour regarder.<br>PC : ZQSD, Maj (sprint), souris, Espace (saut), E, R, F.</div><label>Difficulté <select id="df"><option value="e">Facile</option><option value="o" selected>Original</option></select></label><label>Carte <select id="map" onchange="parent.postMessage({map:+this.value,v:['df','st','q'].map(i=>(document.getElementById(i)||{}).value)},'*')"><option value="0">Fête foraine</option><option value="1" selected>Manoir des Automates</option><option value="2">Carnaval des Morts</option></select></label><label>Manche de départ <select id="st"><option>1</option><option>5</option><option>10</option></select></label><label>Graphismes <select id="q"><option value="h">Élevés</option><option value="l">Légers</option></select></label><button id="go">Jouer</button></div>
+<div>Jouez de préférence en paysage.<br>Mobile : pouce gauche pour avancer,<br>glissez à droite pour regarder.<br>PC : ZQSD, Maj (sprint), souris, Espace (saut), E, R, F.</div><label>Difficulté <select id="df"><option value="e">Facile</option><option value="o" selected>Original</option></select></label><label>Carte <select id="map" onchange="parent.postMessage({map:+this.value,v:['df','st','q'].map(i=>(document.getElementById(i)||{}).value)},'*')"><option value="0">Fête foraine</option><option value="1" selected>Manoir des Automates</option><option value="2">Carnaval des Morts</option></select></label><label>Manche de départ <select id="st"><option>1</option><option>5</option><option>10</option></select></label><label>Graphismes <select id="q"><option value="h">Élevés</option><option value="l">Légers</option><option value="a">Auto (mobile)</option></select></label><button id="go">Jouer</button></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="../assets/candy.js"></script>
 <script src="../assets/gatling.js"></script>
@@ -77,7 +77,7 @@ function H(x,z){const c=(M[Math.floor(z)]||'')[Math.floor(x)];return c=='r'?1.5+
 const $=i=>document.getElementById(i),DOORS={D:500,F:500,G:900,H:900,K:1200,L:1200,M:1000,N:750,O:1000,P:750,Q:1000,S:'PASSAGE'};
 const GUNS={pistol:['Pistolet à bouchons',35,.3,8,64,1,.01,'#8fa3b8'],smg:['Mitraille à bonbons',30,.09,30,180,1,.04,'#ff8a3d'],pompe:['Tromblon confetti',45,.8,6,48,7,.12,'#9be04a'],laser:['Rayon Guimauve',300,.35,20,160,1,0,'#4de3ff'],lourd:['Canon pop-corn',80,.11,75,300,1,.03,'#ffc83d']};
 const IT=[[6, 27, "smg", 1000, "?"], [3, 18, "pompe", 1500, "?"], [37, 17, "box", 950, "?"], [3, 3, "lev", 0, "?"], [44, 3, "lev", 0, "?"], [27, 2, "lev", 0, "?"], [8, 19, "hp", 2500, "?"], [43, 29, "fast", 3000, "?"], [24, 15, "up", 3000, "?"], [21, 10, "trap", 1000, "?"], [29, 27, "trap", 1000, "?"]];
-const R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(2,devicePixelRatio));$('view').prepend(R.domElement);
+const R=(()=>{try{return new THREE.WebGLRenderer({antialias:true})}catch(e){$('msg').textContent='Le rendu 3D WebGL n’a pas pu démarrer sur cet appareil. Rechargez la page ou essayez un autre navigateur.';$('go').disabled=true;throw e}})();R.setPixelRatio(Math.min(2,devicePixelRatio));$('view').prepend(R.domElement);
 const S=new THREE.Scene();S.background=new THREE.Color('#2b1b52');S.fog=new THREE.Fog('#2b1b52',6,24);
 const cam=new THREE.PerspectiveCamera(75,1,.05,70);cam.rotation.order='YXZ';S.add(cam);
 const amb=new THREE.HemisphereLight('#fff0e0','#4a3070',.75);S.add(amb);const sun=new THREE.DirectionalLight('#ffffff',.4);sun.position.set(3,8,5);S.add(sun);
@@ -139,7 +139,7 @@ if(k!='pistol')b('#7a4a25',0,-.03,.18,.06,.1,.16);b('#333',0,-.1,.08,.05,.13,.07
 if(gun==mainGun)for(const[x,y,z]of[[.01,-.12,.09],[-.02,-.07,-.12]]){mesh(BALL,'#ffcf9e',.09,.08,.1,x,y,z,gun);const s=x>0?1:-1,a=mesh(CYL,'#2f6fd0',.075,.3,.075,x+s*.07,y-.09,z+.13,gun);a.rotation.set(1,0,s*.45)}gun.userData.tip=-.13-long}
 let P,Z,planks,open,power,round,left,spawnT,pause,flow,flowT,secret,tpCd,text,textT,on=false,cd=0,actCd=0,firing=false,AC;
 const keys={},mk=k=>({k,up:false,a:GUNS[k][3],r:GUNS[k][4]});
-function reset(){clearInputs();cd=actCd=0;run=crouch=ads=false;stamina=1;tired=false;eye=1.1;fix=0;fixKey="";flashT=hitT=0;miniAt=-Infinity;for(const f of FX)S.remove(f.o);FX=[];for(const b of bombs)S.remove(b.o);bombs=[];for(const c of shells)GS.remove(c.o);shells=[];(Z||[]).forEach(z=>S.remove(z.m));Z=[];planks={};open={};power=false;round=0;secret=0;tpCd=0;flowT=0;amb.intensity=.6;
+function reset(){clearInputs();cd=actCd=0;run=crouch=ads=false;stamina=1;tired=false;eye=1.1;fix=0;fixKey="";flashT=hitT=0;miniAt=-Infinity;for(const f of FX)releaseFX(f.o);FX=[];for(const b of bombs)S.remove(b.o);bombs=[];for(const c of shells)releaseFX(c.o);shells=[];(Z||[]).forEach(z=>S.remove(z.m));Z=[];planks={};open={};power=false;round=0;secret=0;tpCd=0;flowT=0;amb.intensity=.6;
 P={roof:false,y:0,vy:0,x:24,z:29.5,yaw:0,pitch:0,hp:100,max:100,pts:500,guns:[mk('pistol')],cur:0,rl:0,hurt:-9,fast:false,kills:0};
 for(const k in plankM){planks[k]=5;plankM[k].forEach(m=>m.visible=true)}for(const k in doorM)doorM[k].forEach(m=>m.visible=true);offer=null;levers={};trapT={};time=0;slotKey='';nades=2;kick=drinkT=boss=0;easy=$('df').value=='e';round=+$('st').value-1;P.pts+=round*500;next()}
 const say=t=>{text=t;textT=2.5};
@@ -188,16 +188,20 @@ function reload(){const w=P.guns[P.cur];if(P.rl<=0&&w.r>0&&w.a<GUNS[w.k][3]*(w.u
 function swap(){if(P.guns.length>1){P.cur^=1;P.rl=0}}
 function beep(){try{const o=AC.createOscillator(),v=AC.createGain(),t=AC.currentTime;o.type='square';o.frequency.setValueAtTime(220,t);o.frequency.exponentialRampToValueAtTime(50,t+.1);v.gain.setValueAtTime(.08*CFG.vol,t);v.gain.exponentialRampToValueAtTime(.001,t+.1);o.connect(v).connect(AC.destination);o.start();o.stop(t+.1)}catch(e){}}
 function pop(n){const d=document.createElement('div');d.className='h';d.textContent='+'+n+(n>=60?' ÉLIMINÉ':' PTS');d.style.cssText='left:'+(46+Math.random()*14)+'%;top:44%;color:#ffc83d';$('view').append(d);d.animate([{opacity:1},{opacity:0,transform:'translateY(-60px)'}],800).onfinish=()=>d.remove()}
-function burst(x,y,z){for(let i=0;i<10;i++){const o=put(BALL,i%2?red:green,.06,.06,.06,x,y,z);FX.push({o,l:.5,v:new THREE.Vector3(Math.random()*3-1.5,Math.random()*2,Math.random()*3-1.5)})}}
+// Reusable cosmetic meshes: no shadow pass for brief particles, trails or casings.
+const fxPool=new Map();let pooledFX=0;
+function borrowFX(geo,material,sx,sy,sz,x,y,z,parent=S){const key=geo.id+':'+material.id;const bucket=fxPool.get(key);let o=bucket&&bucket.pop();if(o)pooledFX--;else o=new THREE.Mesh(geo,material);o.userData.poolKey=key;o.position.set(x,y,z);o.scale.set(sx,sy,sz);o.rotation.set(0,0,0);o.visible=true;o.castShadow=o.receiveShadow=false;parent.add(o);return o}
+function releaseFX(o){if(o.parent)o.parent.remove(o);const key=o.userData.poolKey;if(key===undefined||pooledFX>=256)return;let bucket=fxPool.get(key);if(!bucket){bucket=[];fxPool.set(key,bucket)}if(bucket.length<64){bucket.push(o);pooledFX++}}
+function burst(x,y,z){for(let i=0;i<10&&FX.length<360;i++){const o=borrowFX(BALL,i%2?red:green,.06,.06,.06,x,y,z);FX.push({o,l:.5,v:new THREE.Vector3(Math.random()*3-1.5,Math.random()*2,Math.random()*3-1.5)})}}
 function hurt(z,d){if(z.hp<=0)return;z.hp-=d;let n=10;if(z.hp<=0){n+=z.boss?500:60;P.kills++;S.remove(z.m);Z.splice(Z.indexOf(z),1)}P.pts+=n;pop(n);hitT=.12}
 const tracerM={};
 function shoot(){const w=P.guns[P.cur],G=GUNS[w.k];if(cd>0||P.rl>0||drinkT>0)return;if(!w.a){if(w.r)reload();else{const o=P.guns[P.cur^1];if(o&&(o.a||o.r))swap();else w.a=1}return}
 w.a--;cd=G[2]*(P.tap?.67:1);gun.position.z=-.48;flashT=.06;kick=Math.min(.09,kick+.012+G[1]/9000);beep();cam.updateMatrixWorld();const from=cam.localToWorld(new THREE.Vector3(gun.position.x*.8,-.12,-.7));
-const shell=new THREE.Mesh(BALL,mat(['#ff5f8f','#4de3ff','#9be04a'][w.a%3]));shell.scale.set(.025,.018,.018);shell.position.set(gun.position.x+.04,-.13,-.55);GS.add(shell);shells.push({o:shell,l:.6,v:new THREE.Vector3(.5+Math.random()*.3,.7,.1)});
+const shell=borrowFX(BALL,mat(['#ff5f8f','#4de3ff','#9be04a'][w.a%3]),.025,.018,.018,gun.position.x+.04,-.13,-.55,GS);shells.push({o:shell,l:.6,v:new THREE.Vector3(.5+Math.random()*.3,.7,.1)});
 for(let i=0;i<G[5];i++){const a=P.yaw+(Math.random()-.5)*G[6]*(ads?.6:2),p=P.pitch+(Math.random()-.5)*G[6]*(ads?.3:1),dx=-Math.sin(a),dz=-Math.cos(a),h=t=>eye+P.y+Math.tan(p)*t;
 let wall=0;const solid=()=>{const c=(M[Math.floor(P.z+dz*wall)]||'')[Math.floor(P.x+dx*wall)];return !P.roof&&(c=='#'||(DOORS[c]&&!open[c]))};while(wall<20&&!solid())wall+=.1;
 const hits=Z.map(z=>{const rx=z.x-P.x,rz=z.z-P.z,t=rx*dx+rz*dz;return t>0&&t<wall&&Math.abs(rx*dz-rz*dx)<(z.boss?.45:.3)&&h(t)>zy(z)&&h(t)-zy(z)<(z.boss?2:1.4)?[t,z]:null}).filter(Boolean).sort((a,b)=>a[0]-b[0]).slice(0,G[8]=='pierce'?9:1);
-const bt=hits.length&&G[8]!='pierce'?hits[0][0]:wall,to=new THREE.Vector3(P.x+dx*bt,Math.max(0,h(bt)),P.z+dz*bt),col=tracerM[G[7]]||(tracerM[G[7]]=new THREE.MeshBasicMaterial({color:G[7]})),tr=put(BOX,col,.015,.015,from.distanceTo(to),0,0,0);tr.position.copy(from).lerp(to,.5);tr.lookAt(to);FX.push({o:tr,l:.08});
+const bt=hits.length&&G[8]!='pierce'?hits[0][0]:wall,to=new THREE.Vector3(P.x+dx*bt,Math.max(0,h(bt)),P.z+dz*bt),col=tracerM[G[7]]||(tracerM[G[7]]=new THREE.MeshBasicMaterial({color:G[7]})),tr=borrowFX(BOX,col,.015,.015,from.distanceTo(to),0,0,0);tr.position.copy(from).lerp(to,.5);tr.lookAt(to);FX.push({o:tr,l:.08});
 for(const[t,z]of hits){burst(P.x+dx*t,h(t),P.z+dz*t);hurt(z,G[1]*(1+2*(w.up||0))*(h(t)-zy(z)>.95?1.5:1))}
 if(G[8]=='boom'){burst(to.x,to.y,to.z);for(const z of[...Z])if(Math.hypot(z.x-to.x,z.z-to.z)<1.6)hurt(z,G[1])}}}
 function throwG(){if(!on||nades<1)return;nades--;const o=put(BALL,mat('#2f7d46'),.18,.22,.18,P.x,1.2+P.y,P.z),f=Math.cos(P.pitch)*6;bombs.push({o,t:1.5,v:new THREE.Vector3(-Math.sin(P.yaw)*f,Math.sin(P.pitch)*6+2,-Math.cos(P.yaw)*f)})}
@@ -265,7 +269,7 @@ g.beginPath();P2.forEach((q,i)=>g[i?'lineTo':'moveTo'](q[0],q[1]));g.closePath()
 const p=new THREE.Mesh(new THREE.PlaneGeometry(.94,.53),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c)}));p.position.set(x+.02,1.15,z);p.rotation.y=Math.PI/2;S.add(p)}
 function extra(dt){machines(dt);traps(dt);repair(dt);const cw=P.guns[P.cur];if(!cw.a&&cw.r&&P.rl<=0)reload();kick*=Math.pow(.02,dt);drinkT-=dt;mainGun.visible=drinkT<=0;bottle.visible=drinkT>0;const q=Math.min(1,(1.8-drinkT)*2);bottle.position.set(.02,-.35+q*.25,-.45);bottle.rotation.x=q*1.7;
 show.visible=!!offer;if(offer){show.rotation.y+=dt*2;if((offer.t-=dt)<=0)offer=null}
-shells=shells.filter(c=>{c.v.y-=3*dt;c.o.position.addScaledVector(c.v,dt);c.o.rotation.z+=dt*12;return(c.l-=dt)>0||(GS.remove(c.o),false)});
+shells=shells.filter(c=>{c.v.y-=3*dt;c.o.position.addScaledVector(c.v,dt);c.o.rotation.z+=dt*12;return(c.l-=dt)>0||(releaseFX(c.o),false)});
 for(const f of FX)if(f.v){f.v.y-=5*dt;f.o.position.addScaledVector(f.v,dt)}
 bombs=bombs.filter(b=>{b.v.y-=9*dt;const p=b.o.position,nx=p.x+b.v.x*dt,nz=p.z+b.v.z*dt;if((M[Math.floor(nz)]||'')[Math.floor(nx)]=='#'){b.v.x*=-.4;b.v.z*=-.4}else{p.x=nx;p.z=nz}p.y+=b.v.y*dt;const g0=H(p.x,p.z)+.1;if(p.y<g0){p.y=g0;b.v.multiplyScalar(.6);b.v.y=Math.abs(b.v.y)}
 if((b.t-=dt)>0)return true;S.remove(b.o);for(let i=0;i<3;i++)burst(p.x,.6,p.z);for(const z of[...Z])if(Math.hypot(z.x-p.x,z.z-p.z)<2.5)hurt(z,250+round*60);return false})}
@@ -324,11 +328,15 @@ R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;sun.shadow.mapS
 const sunV={value:new THREE.Vector3()};
 // poussiere et feuilles
 const dustM=['#b09a78','#8a7a5a','#6d8a34','#c2842f'].map(c=>new THREE.MeshBasicMaterial({color:c,side:THREE.DoubleSide,transparent:true,opacity:.8}));
-function kick_up(x,z,n){if(!outdoor(x,z))return;for(let i=0;i<n;i++){const o=new THREE.Mesh(BOX,dustM[Math.random()*4|0]);o.scale.set(.035,.008,.05);o.position.set(x+Math.random()*.4-.2,bump(x,z)+.05,z+Math.random()*.4-.2);o.rotation.set(i,i*2,0);S.add(o);FX.push({o,l:.7,v:new THREE.Vector3(Math.random()-.5,.8+Math.random(),Math.random()-.5)})}}
+function kick_up(x,z,n){if(!outdoor(x,z))return;for(let i=0;i<n&&FX.length<360;i++){const o=borrowFX(BOX,dustM[Math.random()*4|0],.035,.008,.05,x+Math.random()*.4-.2,bump(x,z)+.05,z+Math.random()*.4-.2);o.rotation.set(i,i*2,0);FX.push({o,l:.7,v:new THREE.Vector3(Math.random()-.5,.8+Math.random(),Math.random()-.5)})}}
 let lx0=0,lz0=0,stepT=0,air=false;
 function dust(dt){const moved=Math.hypot(P.x-lx0,P.z-lz0)/dt,high=P.y>H(P.x,P.z)+.15;lx0=P.x;lz0=P.z;if(air&&!high)kick_up(P.x-Math.sin(P.yaw)*.7,P.z-Math.cos(P.yaw)*.7,16);air=high;if((stepT-=dt)>0)return;stepT=.16;if(moved>.5&&!high)kick_up(P.x-Math.sin(P.yaw)*.8,P.z-Math.cos(P.yaw)*.8,moved>3.5?7:2);for(const z of Z)if(z.rise<1||Math.random()<.25)kick_up(z.x,z.z,z.rise<1?5:1)}
 function atmosphere(){dome.position.copy(cam.position);cam.updateMatrixWorld();sunV.value.copy(sunDir).transformDirection(cam.matrixWorldInverse)}
-function quality(){const hi=$('q').value=='h';sun.castShadow=hi;R.setPixelRatio(hi?Math.min(2,devicePixelRatio):1);size()}
+// Auto mode samples real frame time; fixed High/Light settings remain unchanged.
+let autoQuality=false,autoScale=1,sampleTime=0,sampleFrames=0;
+function quality(){const mode=$('q').value,hi=mode=='h';autoQuality=mode=='a';sampleTime=sampleFrames=0;autoScale=Math.min(1.5,devicePixelRatio);sun.castShadow=hi||autoQuality;R.setPixelRatio(autoQuality?autoScale:hi?Math.min(2,devicePixelRatio):1);$('perf').style.display=autoQuality?'block':'none';$('perf').textContent='Auto';size()}
+function tuneQuality(dt){if(!autoQuality||dt<=0||dt>.3)return;sampleTime+=dt;sampleFrames++;if(sampleTime<2.5)return;const fps=sampleFrames/sampleTime,cap=Math.min(1.5,devicePixelRatio),min=Math.min(.85,cap);let next=autoScale;if(fps<42)next=Math.max(min,autoScale-.15);else if(fps>58)next=Math.min(cap,autoScale+.1);if(Math.abs(next-autoScale)>.01){autoScale=next;R.setPixelRatio(autoScale);size()}$('perf').textContent=Math.round(fps)+' FPS · Auto';sampleTime=sampleFrames=0}
+
 for(const k in CORNERS){const[x,z]=k.split(',').map(Number),[a,b]=CORNERS[k];put(BOX,plaster,.9,2.4,.06,x+.5+a*.2,1.2,z+.5+b*.2).rotation.y=Math.atan2(b,a)}
 // mobilier contre les murs
 const at=(x,z)=>M[z]?.[x]||'X',placed=[],far=(x,z,d)=>IT.every(i=>Math.hypot(i[0]-x,i[1]-z)>d)&&placed.every(p=>Math.hypot(p[0]-x,p[1]-z)>d);
@@ -423,10 +431,10 @@ if(hit(3))swap();if(hit(5))throwG();if(hit(10))run=!run;if(run&&!padMove&&!joy)r
 if(hit(12)&&pause>0)pause=0;if(hit(13))offer=null;padPrev=b}
 requestAnimationFrame(padLoop);
 addEventListener('resize',size);size();reset();let last=0;
-(function loop(t){const dt=Math.min(.05,(t-last)/1000||0);last=t;if(!on){requestAnimationFrame(loop);return}update(dt);if(!on){requestAnimationFrame(loop);return}extra(dt);dust(dt||.016);atmosphere();
+(function loop(t){const rawDt=(t-last)/1000||0,dt=Math.min(.05,rawDt);last=t;if(!on){requestAnimationFrame(loop);return}tuneQuality(rawDt);update(dt);if(!on){requestAnimationFrame(loop);return}extra(dt);dust(dt||.016);atmosphere();
 wheel.rotation.z+=dt*.15;rides(dt);cam.position.set(P.x,eye+P.y,P.z);cam.rotation.set(P.pitch+kick,P.yaw,0);const W=P.guns[P.cur];if(gunKey!=W.k+W.up){gunKey=W.k+W.up;build(W)}
 gun.position.x=ads?0:Math.min(.2,.2*cam.aspect);eye+=((crouch?.7:1.1)-eye)*.2;cam.fov+=((ads?48:CFG.fov)-cam.fov)*.25;cam.updateProjectionMatrix();if(on)time+=dt;gun.position.z+=(-.56-gun.position.z)*.2;gun.position.y=P.rl>0?-.34:ads?-.13:-.17;gun.rotation.set(P.rl>0?-.6:kick*3,.07,0);
 flashT-=dt;hitT-=dt;flash.visible=flashT>0;flash.position.set(gun.position.x-.02,gun.position.y+.02,gun.position.z+gun.userData.tip);flash.scale.setScalar(.06+Math.random()*.05);$('hit').setAttribute('opacity',hitT>0?1:0);
-FX=FX.filter(f=>(f.l-=dt)>0||(S.remove(f.o),false));
+FX=FX.filter(f=>(f.l-=dt)>0||(releaseFX(f.o),false));
 hud();R.clear();R.render(S,cam);R.clearDepth();R.render(GS,gcam);requestAnimationFrame(loop)})(0);
 </script></body></html>

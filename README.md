@@ -2,6 +2,12 @@
 
 Branche expérimentale. La branche main reste la version publique stable.
 
+## V2.0.3 — toit et rendu mobile
+- Sorties du toit : état de chute, recherche locale d’une zone libre si la réception chevauche un mur, collisions avec les équipements du toit.
+- Rendu : recyclage des effets courts (particules, douilles, traînées), sans ombres dynamiques pour ces petits effets ; silhouettes murales 2D et modèle 3D complet conservé en main.
+- Mode Auto (mobile) facultatif, résolution dynamique et compteur FPS. Modes Élevés/Légers inchangés.
+- Tests de régression : `node --test tests/regression.test.cjs`.
+
 ## V2.0.2 — accès à l’étage et performances
 - Fête foraine : marches ouvertes, palier surélevé à 1,80 m, passage sous l’escalier, ouverture de toiture et navigation au sol/à l’étage distincte.
 - Les trois cartes : recalcul du chemin des zombies lors d’un changement de case ou de topologie au lieu de quatre fois par seconde en permanence ; matériaux de traînées de tir réutilisés.
