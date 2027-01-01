@@ -2,6 +2,12 @@
 
 Branche expérimentale. La branche main reste la version publique stable.
 
+## V2.0.5 — distributeurs et animation
+- Même famille de distributeurs inspirée du carnaval sur les trois cartes : vitrines, bouteilles, enseignes, couleurs et symboles, caisses, améliorations et panneaux de courant.
+- Positions fixes revues contre des murs, emprise adaptée à la géométrie et au niveau ; progression, prix, pièces à ramasser et zones d’effet des pièges conservés. Le levier du piège du carnaval est déplacé près du mur.
+- Bouteilles et détails rigides répétés instanciés, matériaux des modèles d’armes réutilisés, ombres de contact et yeux des zombies partagés. Animation visible des jambes et des bras, sans modifier la difficulté.
+- Tester sur iPhone les interactions, le téléporteur et la caisse à l’étage, puis les zombies en groupe.
+
 ## V2.0.4 — décors et déplacements
 - Murs fixes des trois cartes regroupés par matériau et secteur (instancing GPU), géométrie et ombres conservées. Portes et barricades restent indépendantes.
 - Fête foraine : collisions du joueur avec les machines/coffres existants, selon leur hauteur ; dégagement possible si chevauchement initial, réception du toit vérifiée.
