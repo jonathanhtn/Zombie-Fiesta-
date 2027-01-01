@@ -70,6 +70,7 @@ const X='X'.repeat(30),A="#........#..........#........#",K="#..##....#.........
 const M=["######W################W######",O,"#..##....................##..#",E,"#.......##..........##.......#",O,O,O,"####GG##################HH####",A,K,A,"W........D..........F........W","#........D..##..##..F........#",A,K,"W........#..........#........W",A,"####W######W######W######W####",X,X,X,X,Q,F,F,Q];
 const W2=['####W#####','..T....T.#','.###..##.#','...#.....W','T..#..T..#','...####..#','.T......T#','.........#','####..####','##......##','#pppprrrr#','#pppprrrr#','#pppp....W','.ss......#','#ss......#','#ss......#','#ss......W','##......##','##########'];
 M.forEach((r,i)=>M[i]=r.slice(0,29)+({3:'.',12:'#',13:'#',16:'#'}[i]||r[29])+(W2[i]||'XXXXXXXXXX'));
+const OB=[];
 const isOut=(x,z)=>x>=-4&&x<44&&z>=-14&&z<22&&(x<0||x>=40||z<0||z>=19);
 for(const i of[2,4])M[i]='#............................#'+M[i].slice(30);
 for(let i=1;i<8;i++)M[i]=M[i].slice(0,30)+(i==3?'.........W':'.........#');
@@ -121,10 +122,15 @@ for(const[x,z]of[[15,4],[5,4],[25,4],[5,13],[15,13],[25,13],[15,21]]){const l=ne
 for(let x=1;x<29;x+=.8)for(const z of[1.1,7.9,9.1,17.9])put(BALL,new THREE.MeshBasicMaterial({color:['#ff5f8f','#ffd23d','#5fe0ff'][x*5%3|0]}),.08,.1,.08,x,1.95+Math.sin(x*2)*.08,z);
 for(let i=0;i<150;i++){const a=Math.random()*6.3,s=put(BALL,new THREE.MeshBasicMaterial({color:'#fff',fog:false}),.12,.12,.12,15+Math.cos(a)*35,8+Math.random()*20,11+Math.sin(a)*35)}
 function dtex(p){return tex(g=>{g.fillStyle='#7a2430';g.fillRect(0,0,128,128);g.fillStyle='#ffc83d';for(let i=0;i<128;i+=32){g.fillRect(i,0,16,14);g.fillRect(i+16,114,16,14)}g.strokeStyle='#ffc83d';g.lineWidth=7;g.strokeRect(10,20,108,88);g.fillRect(96,62,14,14);g.fillStyle='#fff';g.font='bold 34px sans-serif';g.textAlign='center';g.fillText(p,64,56);g.font='16px sans-serif';g.fillText('PORTE',64,90)})}
+// Static walls share one GPU batch per material and 8x8 sector. Doors and planks remain independent.
+const wallBatches=new Map();
+function queueWall(m,sx,sy,sz,x,y,z){let sectors=wallBatches.get(m);if(!sectors)wallBatches.set(m,sectors=new Map());const k=Math.floor(x/8)+','+Math.floor(z/8);if(!sectors.has(k))sectors.set(k,[]);sectors.get(k).push([sx,sy,sz,x,y,z])}
+function flushWalls(){const dummy=new THREE.Object3D();for(const [m,sectors] of wallBatches)for(const entries of sectors.values()){const mesh=new THREE.InstancedMesh(BOX,m,entries.length);entries.forEach(([sx,sy,sz,x,y,z],i)=>{dummy.scale.set(sx,sy,sz);dummy.position.set(x,y,z);dummy.updateMatrix();mesh.setMatrixAt(i,dummy.matrix)});mesh.instanceMatrix.needsUpdate=true;mesh.castShadow=mesh.receiveShadow=true;mesh.frustumCulled=false;S.add(mesh)}wallBatches.clear()}
 M.forEach((r,z)=>[...r].forEach((c,x)=>{const X=x+.5,Z=z+.5;
-if(c=='#'){if(x<29&&[2,4,10,13,15].includes(z)&&![0,9,20,29].includes(x)){put(BOX,wood,.98,.9,.98,X,.45,Z);put(BOX,wood,.7,.6,.7,X,1.2,Z).rotation.y=x*.4}else{const h=x>29&&z>7?4:z<8?1.4:2.4,m=x>29&&z<8?hedge:x>29?brick:z<9||z>18||x==9||x==20?brick:x<9?wood:x>20?tiles:tent;put(BOX,m,1,h,1,X,h/2,Z);if(z<8&&x<30)mesh(BOX,'#d9c7a0',1.06,.12,1.06,X,1.45,Z)}}
+if(c=='#'){if(x<29&&[2,4,10,13,15].includes(z)&&![0,9,20,29].includes(x)){put(BOX,wood,.98,.9,.98,X,.45,Z);put(BOX,wood,.7,.6,.7,X,1.2,Z).rotation.y=x*.4}else{const h=x>29&&z>7?4:z<8?1.4:2.4,m=x>29&&z<8?hedge:x>29?brick:z<9||z>18||x==9||x==20?brick:x<9?wood:x>20?tiles:tent;queueWall(m,1,h,1,X,h/2,Z);if(z<8&&x<30)mesh(BOX,'#d9c7a0',1.06,.12,1.06,X,1.45,Z)}}
 else if(DOORS[c]){(doorM[c]=doorM[c]||[]).push(put(BOX,dtex(DOORS[c]),1,2.4,1,X,1.2,Z))}
 else if(c=='W'){const side=x==0||x==39,sx=side?.14:1,sz=side?1:.14;put(BOX,brick,side?.6:1,.25,side?1:.6,X,.12,Z);if(z>8)put(BOX,brick,1,.7,1,X,2.05,Z);plankM[x+','+z]=[0,1,2,3,4].map(i=>{const m=put(BOX,wood,sx,.12,sz,X,.38+i*.22,Z);m.rotation[side?'x':'z']=(i%2-.5)*.12;return m})}}));
+flushWalls();
 function ico(k,x,z){const c=document.createElement('canvas');c.width=c.height=128;const g=c.getContext('2d');g.lineWidth=8;g.strokeStyle='#160d29';
 const poly=(col,p)=>{g.beginPath();p.forEach((q,i)=>g[i?'lineTo':'moveTo'](q[0],q[1]));g.closePath();g.fillStyle=col;g.fill();g.stroke()};
 if(k=='power')poly('#ffe14d',[[72,8],[30,72],[58,72],[48,120],[100,50],[70,50]]);
@@ -133,7 +139,7 @@ else if(k=='box'){g.font='bold 110px sans-serif';g.fillStyle='#4de3ff';g.strokeT
 else{g.strokeStyle=k=='tp'?'#4de3ff':'#ffc83d';g.lineWidth=12;for(const r of[16,34,52]){g.beginPath();g.arc(64,64,r,0,k=='tp'?5:7);g.stroke()}}
 const p=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c)}));p.position.set(x,1.25+H(x,z),z);p.scale.set(.5,.5,1);S.add(p)}
 for(const[tx,tz,k,c]of[[12,16,'revive',1500],[5,11,'tap',2000],[24,2,'stam',2000]]){let best,bd=1e9;for(let z=1;z<M.length-1;z++)for(let x=1;x<M[0].length-1;x++){if(M[z][x]!='.'||![[1,0],[-1,0],[0,1],[0,-1]].some(([a,b])=>M[z+b][x+a]=='#')||[-1,0,1].some(a=>[-1,0,1].some(b=>!'.#'.includes(M[z+b][x+a])))||IT.some(i=>Math.hypot(i[0]-x,i[1]-z)<2.5))continue;const d=Math.hypot(x-tx,z-tz);if(d<bd){bd=d;best=[x,z,k,c,'?']}}if(best)IT.push(best)}
-for(const[x,z,k]of IT){if(k=='smg'||k=='pompe')continue;const X=x+.5,Z0=z+.5,drink=DR(k);const Y=H(X,Z0);mesh(BOX,drink?{hp:'#a8283f',fast:'#1f8a62',revive:'#1a5a8c',tap:'#7a4414',stam:'#8c6a10'}[k]:k=='box'?'#6b4423':'#556070',.6,drink?1:.45,.5,X,Y+(drink?.5:.23),Z0);ico(k,X,Z0)}
+for(const[x,z,k]of IT){if(k=='smg'||k=='pompe')continue;const X=x+.5,Z0=z+.5,drink=DR(k);const Y=H(X,Z0);OB.push([X,Z0,.3,.25,Y,drink?1:.45]);mesh(BOX,drink?{hp:'#a8283f',fast:'#1f8a62',revive:'#1a5a8c',tap:'#7a4414',stam:'#8c6a10'}[k]:k=='box'?'#6b4423':'#556070',.6,drink?1:.45,.5,X,Y+(drink?.5:.23),Z0);ico(k,X,Z0)}
 const GS=new THREE.Scene(),gcam=new THREE.PerspectiveCamera(60,1,.01,10),gun=new THREE.Group();GS.add(gun,new THREE.HemisphereLight('#ffffff','#443355',1));const dl=new THREE.DirectionalLight('#fff',.6);dl.position.set(-1,2,1);GS.add(dl);R.autoClear=false;
 const flash=new THREE.Mesh(BALL,new THREE.MeshBasicMaterial({color:'#ffe066'}));GS.add(flash);let flashT=0,hitT=0,gunKey='',FX=[];
 const mainGun=gun;function build(w,gun=mainGun){while(gun.children.length)gun.remove(gun.children[0]);if(w.k=='smg'){candy(gun,w.up,gun==mainGun);return}if(w.k=='lourd'){gatling(gun,w.up,gun==mainGun);return}const k=w.k,c=w.up?'#ff5fd2':GUNS[k][7],b=(col,x,y,z,sx,sy,sz)=>mesh(BOX,col,sx,sy,sz,x,y,z,gun),t=(col,x,y,z,d,l)=>mesh(CYL,col,d,l,d,x,y,z,gun).rotation.x=Math.PI/2,long=GUNS[k][9]||(k=='pistol'?.16:.3);if(k=='sniper')t('#222',0,.09,-.05,.05,.22);if(k=='duo')t('#444b55',.05,.015,-.27,.045,.3);if(k=='gros')t(c,0,.01,-.24,.16,.22);
@@ -153,12 +159,20 @@ const free=(x,z,w)=>{if(isOut(x,z))return !RIDES.some(r=>Math.hypot(x+.5-r[0],z+
 // A roof exit is a separate airborne state. Never land with the player radius inside a wall.
 const ROOF_Y=4.15,PLAYER_R=.22;
 const roofContains=(x,z)=>x>=0&&x<=40&&z>=9&&z<=19;
-const groundFits=(x,z,r=PLAYER_R)=>[-r,r].every(a=>[-r,r].every(b=>free(Math.floor(x+a),Math.floor(z+b),false)));
+const groundFits=(x,z,r=PLAYER_R)=>!decorDepth(x,z,r,bump(x,z))&&[-r,r].every(a=>[-r,r].every(b=>free(Math.floor(x+a),Math.floor(z+b),false)));
 const roofObstacles=[[4,12,.6,.4,4.54],[14,16,.6,.4,4.54],[26,12,.6,.4,4.54],[31,16,.6,.4,4.54],...[ [4,12],[14,16],[26,12],[31,16] ].map(([x,z])=>[x+1.2,z,.18,.18,5.1])];
 function roofBlocked(x,z,y,r){return roofObstacles.some(([ox,oz,w,d,h])=>y<h&&Math.abs(x-ox)<w+r&&Math.abs(z-oz)<d+r)}
 function safeRoofLanding(x,z){if(!roofContains(x,z)&&groundFits(x,z))return [x,z];for(let d=.15;d<=4;d+=.15){for(let a=0;a<24;a++){const nx=x+Math.cos(a*Math.PI/12)*d,nz=z+Math.sin(a*Math.PI/12)*d;if(!roofContains(nx,nz)&&groundFits(nx,nz))return [nx,nz]}}return null}
 function settleRoofDrop(){if(!P.roofDrop)return;if(roofContains(P.x,P.z)&&P.y>=ROOF_Y){P.roof=true;P.roofDrop=false;return}if(P.y<=ROOF_Y&&!groundFits(P.x,P.z)){const safe=safeRoofLanding(P.x,P.z);if(safe){[P.x,P.z]=safe;flowT=0}else{[P.x,P.z]=P.roofSafe||[20,14];P.roof=true;P.roofDrop=false;P.y=ROOF_Y;P.vy=0;flowT=0;return}}if(P.y<=floorFor(P.y,P.x,P.z)+.02){P.roofDrop=false;flowT=0}}
-function move(o,dx,dz,r,w){if(o===P&&(P.roof||P.roofDrop&&P.y>ROOF_Y)){if(P.roof)P.roofSafe=[P.x,P.z];const nx=Math.max(-3.5,Math.min(43.5,o.x+dx)),nz=Math.max(-13.5,Math.min(21.5,o.z+dz));if(!roofBlocked(nx,o.z,P.y,r))o.x=nx;if(!roofBlocked(o.x,nz,P.y,r))o.z=nz;if(P.roof&&!roofContains(o.x,o.z)){P.roof=false;P.roofDrop=true;flowT=0}return}const h0=o===P?P.y:zy(o),head=o===P&&crouch?.85:HEAD,hit=(x,z)=>o===P&&Z.some(q=>{if(q.out&&q.climb===undefined)return false;const n=Math.hypot(x-q.x,z-q.z);return n<(q.boss?.8:.52)&&n<Math.hypot(o.x-q.x,o.z-q.z)&&Math.abs(zy(q)-P.y)<.8})||floorFor(h0,x,z)-h0>.4||[-r,r].some(a=>[-r,r].some(b=>!free(Math.floor(x+a),Math.floor(z+b),w)||!stairClear(h0,x+a,z+b,head)));if(!hit(o.x+dx,o.z))o.x+=dx;if(!hit(o.x,o.z+dz))o.z+=dz;if(o!==P)o.levelY=floorFor(h0,o.x,o.z);}
+// Signed overlap with registered scenery (zero outside). Existing overlap can be escaped.
+function decorDepth(x,z,r,y,head=1.25){let depth=0;for(const [ox,oz,w,d,base=H(ox,oz),height=1.4] of OB){if(y>=base+height||y+head<=base)continue;const a=w+r-Math.abs(x-ox),b=d+r-Math.abs(z-oz);if(a>0&&b>0)depth=Math.max(depth,Math.min(a,b))}return depth}
+// Prefer a clear route around props; leave the grid path authoritative in narrow passages.
+function chaseMove(z,tx,tz,dt){const q=Math.hypot(tx-z.x,tz-z.z);if(q<.001)return;const ux=(tx-z.x)/q,uz=(tz-z.z)/q,step=Math.min(q,z.sp*dt),y=zy(z),r=.2,look=Math.min(q,.55);const blocked=(a,b)=>{const x=z.x+a*look,v=z.z+b*look;return decorDepth(x,v,r,y)>.001||!free(Math.floor(x),Math.floor(v),true)};let ax=ux,az=uz;
+if(decorDepth(z.x+ux*look,z.z+uz*look,r,y)>.001){const side=z.avoidSide||1;for(const angle of [side*Math.PI/3,-side*Math.PI/3,side*Math.PI/2,-side*Math.PI/2]){const a=ux*Math.cos(angle)-uz*Math.sin(angle),b=ux*Math.sin(angle)+uz*Math.cos(angle);if(!blocked(a,b)){ax=a;az=b;z.avoidSide=Math.sign(angle);break}}}else z.avoidSide=0;
+move(z,ax*step,az*step,r,true)}
+// Only separate neighbours on the same level; cap push so crowds do not fling each other.
+function separateZombie(z,dt){let sx=0,sz=0;for(const o of Z){if(o===z||o.out||o.rise<1||Math.abs(zy(o)-zy(z))>.55)continue;const ax=z.x-o.x,az=z.z-o.z,h2=ax*ax+az*az;if(h2>=.45*.45)continue;if(h2<1e-8){sx+=Z.indexOf(z)<Z.indexOf(o)?-1:1;continue}const h=Math.sqrt(h2),f=(.45-h)/.45;sx+=ax/h*f;sz+=az/h*f}const d=Math.hypot(sx,sz);if(d>0){const k=.6*dt/Math.max(1,d);move(z,sx*k,sz*k,.2,true)}}
+function move(o,dx,dz,r,w){if(o===P&&(P.roof||P.roofDrop&&P.y>ROOF_Y)){if(P.roof)P.roofSafe=[P.x,P.z];const nx=Math.max(-3.5,Math.min(43.5,o.x+dx)),nz=Math.max(-13.5,Math.min(21.5,o.z+dz));if(!roofBlocked(nx,o.z,P.y,r))o.x=nx;if(!roofBlocked(o.x,nz,P.y,r))o.z=nz;if(P.roof&&!roofContains(o.x,o.z)){P.roof=false;P.roofDrop=true;flowT=0}return}const h0=o===P?P.y:zy(o),head=o===P&&crouch?.85:HEAD,hit=(x,z)=>o===P&&decorDepth(x,z,r,h0,head)>decorDepth(o.x,o.z,r,h0,head)+.0001||o===P&&Z.some(q=>{if(q.out&&q.climb===undefined)return false;const n=Math.hypot(x-q.x,z-q.z);return n<(q.boss?.8:.52)&&n<Math.hypot(o.x-q.x,o.z-q.z)&&Math.abs(zy(q)-P.y)<.8})||floorFor(h0,x,z)-h0>.4||[-r,r].some(a=>[-r,r].some(b=>!free(Math.floor(x+a),Math.floor(z+b),w)||!stairClear(h0,x+a,z+b,head)));if(!hit(o.x+dx,o.z))o.x+=dx;if(!hit(o.x,o.z+dz))o.z+=dz;if(o!==P)o.levelY=floorFor(h0,o.x,o.z);}
 const N=[[1,0],[-1,0],[0,1],[0,-1]];
 // Layered flow field: ground and stair/landing can occupy the same XY tile.
 let navFlow={},navNext={},flowCell="";
@@ -238,8 +252,8 @@ if(z.out){if(z.rise<1)continue;
 if(z.climb!==undefined){z.climb+=dt/2.2;const q=Math.min(1,z.climb),a=Math.sin(q*Math.PI);z.x=z.wx+z.dx*.65*(1-2*q);z.z=z.wz+z.dz*.65*(1-2*q);z.m.position.set(z.x,a*.5,z.z);z.m.rotation.x=a*.75;z.m.rotation.z=a*.3;if(q>=1)z.out=false;continue}const wk=(z.wx|0)+','+(z.wz|0),gone=!planks[wk],ax=z.wx+z.dx*.65,az=z.wz+z.dz*.65,h=Math.hypot(ax-z.x,az-z.z);
 if(h>.08){z.x+=(ax-z.x)/h*z.sp*dt;z.z+=(az-z.z)/h*z.sp*dt}else if(gone)z.climb=0;else{z.m.rotation.x=Math.abs(Math.sin(z.w))*.3;if((z.t+=dt)>1.8){plankM[wk][--planks[wk]].visible=false;z.t=0}}continue}
 let tx=P.x,tz=P.z;if(d>1||Math.abs(P.y-zy(z))>.4){const nl=navLayer(x,y,zy(z))[0],nk=[x,y,nl],step=navNext[nk];if(step){tx=step[0]+.5;tz=step[1]+.5}else if(navFlow[nk]===undefined)continue}
-const q=Math.hypot(tx-z.x,tz-z.z)||1;if(d>.55)move(z,(tx-z.x)/q*z.sp*dt,(tz-z.z)/q*z.sp*dt,.2,true);
-for(const o of Z){const ax=z.x-o.x,az=z.z-o.z,h=Math.hypot(ax,az);if(o!=z&&h<.45&&h>0)move(z,ax/h*.6*dt,az/h*.6*dt,.2,true)}
+if(d>.55){const px=z.x,pz=z.z;chaseMove(z,tx,tz,dt);if(Math.hypot(z.x-px,z.z-pz)>.001)z.m.rotation.y=Math.atan2(z.x-px,z.z-pz)}
+separateZombie(z,dt);
 if(d<.75&&z.a<=0&&Math.abs(P.y-zy(z))<.35){P.hp-=easy?28:45;P.hurt=0;z.a=1.1}}
 if(P.hp<=0){if(P.rev){P.rev=false;P.hp=P.max;say('Réanimé !');for(const z of[...Z])if(Math.hypot(z.x-P.x,z.z-P.z)<4)hurt(z,1e6)}else over()}}
 let slotKey='',time=0;

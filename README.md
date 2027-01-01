@@ -2,6 +2,12 @@
 
 Branche expérimentale. La branche main reste la version publique stable.
 
+## V2.0.4 — décors et déplacements
+- Murs fixes des trois cartes regroupés par matériau et secteur (instancing GPU), géométrie et ombres conservées. Portes et barricades restent indépendantes.
+- Fête foraine : collisions du joueur avec les machines/coffres existants, selon leur hauteur ; dégagement possible si chevauchement initial, réception du toit vérifiée.
+- Zombies : contournement local des décors enregistrés en complément du chemin existant ; passage de secours si aucune direction dégagée (évite les blocages de manche). Séparation moins brutale, respect des niveaux, orientation dans le sens du déplacement.
+- Vérifier sur iPhone les FPS, les interactions aux machines, le passage sous l’escalier et les vagues autour des décors.
+
 ## V2.0.3 — toit et rendu mobile
 - Sorties du toit : état de chute, recherche locale d’une zone libre si la réception chevauche un mur, collisions avec les équipements du toit.
 - Rendu : recyclage des effets courts (particules, douilles, traînées), sans ombres dynamiques pour ces petits effets ; silhouettes murales 2D et modèle 3D complet conservé en main.
