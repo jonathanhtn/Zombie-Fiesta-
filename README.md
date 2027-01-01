@@ -2,6 +2,11 @@
 
 Branche expérimentale. La branche main reste la version publique stable.
 
+## V2.0.2 — accès à l’étage et performances
+- Fête foraine : marches ouvertes, palier surélevé à 1,80 m, passage sous l’escalier, ouverture de toiture et navigation au sol/à l’étage distincte.
+- Les trois cartes : recalcul du chemin des zombies lors d’un changement de case ou de topologie au lieu de quatre fois par seconde en permanence ; matériaux de traînées de tir réutilisés.
+- À tester sur iPhone : passage sous l’escalier debout, montée par le bas, accès au toit et retour.
+
 ## V2.0.1 — fondations
 - Trois cartes séparées et modèles 3D partagés, sans changement des géométries.
 - Rendu arrêté pendant la pause, nettoyage de l'état de partie, perte de focus et pause en arrière-plan.
