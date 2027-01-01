@@ -2,6 +2,11 @@
 
 Branche expérimentale. La branche main reste la version publique stable.
 
+## V2.0.6 — rotations et sensations de tir
+- Rotation des zombies pilotée par une seule direction filtrée, angle court et vitesse de rotation plafonnée ; séparation de foule sans rotation imposée, démarche liée au déplacement réel.
+- Recul visuel par famille d’armes, rechargement progressif avec main de soutien, mouvements en marche/visée, flash positionné à la bouche de l’arme et réaction corporelle aux impacts.
+- Dégâts, cadence, durée de rechargement, prix et progression inchangés. Tester les rotations et animations sur iPhone.
+
 ## V2.0.5 — distributeurs et animation
 - Même famille de distributeurs inspirée du carnaval sur les trois cartes : vitrines, bouteilles, enseignes, couleurs et symboles, caisses, améliorations et panneaux de courant.
 - Positions fixes revues contre des murs, emprise adaptée à la géométrie et au niveau ; progression, prix, pièces à ramasser et zones d’effet des pièges conservés. Le levier du piège du carnaval est déplacé près du mur.
