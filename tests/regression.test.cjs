@@ -377,3 +377,36 @@ test('V2 loader uses separate color, normal, packed ORM maps and shared UV2; V1 
   }
  }finally{delete global.THREE;delete global.ZFWeapons}
 });
+
+const studio=require('../assets/studio-layout.js');
+function studioFlood(start,opened=[]){
+ const q=[start],seen=new Set([start.join()]);for(let i=0;i<q.length;i++){const[x,z]=q[i];for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const X=x+a,Z=z+b,k=[X,Z].join(),t=studio.tile(X,Z);if(seen.has(k)||!(t==='.'||opened.includes(t)))continue;seen.add(k);q.push([X,Z]);}}return seen;
+}
+test('Studio Alpha scripts compile and are selected without deleting the old manor',()=>{
+ assert.doesNotThrow(()=>new Function(read('maps/studio.html').match(/<script>([\s\S]*)<\/script>/)[1]));
+ assert.doesNotThrow(()=>new Function(read('assets/studio-scenery.js')));
+ assert.ok(read('index.html').includes('maps/studio.html'));
+ assert.ok(!read('index.html').includes('maps/manor.html'));
+ assert.ok(fs.existsSync(path.join(__dirname,'../maps/manor.html')));
+});
+test('Studio progression gates isolate both sets, full map opens, secret stays isolated',()=>{
+ const closed=studioFlood([34,3]),all=studioFlood([34,3],Object.keys(studio.DOORS));
+ assert.equal(closed.has('13,23'),false);assert.equal(closed.has('55,23'),false);
+ for(const r of studio.rooms)assert.equal(all.has([r.x,r.z].join()),r.id!=='secret',r.id);
+ for(const [x,z,k,,id]of studio.items)assert.equal(all.has([x,z].join()),id!=='secret',k);
+ assert.ok(studioFlood([12,40]).has(studio.items.find(i=>i[2]==='reward').slice(0,2).join()));
+ assert.equal(studio.DOORS.A,750);assert.equal(studio.DOORS.C,1000);
+});
+test('Studio windows and fixtures have clear approach and no secret spawns',()=>{
+ assert.equal(studio.windows.length,15);
+ for(const w of studio.windows){assert.equal(studio.tile(w.x,w.z),'W');assert.equal(studio.tile(w.x-w.dx,w.z-w.dz),'.');assert.notEqual(studio.zone(w.x,w.z),'secret')}
+ for(const [x,z,k]of studio.items){if(k==='part')continue;const[a,b]=studio.wallDir(x,z);assert.equal(studio.tile(x+a,z+b),'#');assert.equal(studio.tile(x-a,z-b),'.')}
+ for(const k of ['hp','fast','revive','tap','stam','hatch','reward','bench','box','up'])assert.equal(studio.items.filter(i=>i[2]===k).length,1,k);
+ assert.equal(studio.items.filter(i=>i[2]==='part').length,5);
+ assert.equal(studio.items.filter(i=>i[2]==='lev').length,3);assert.equal(Object.keys(studio.trapSpecs).length,3);
+});
+test('Studio editing platform uses an accessible ramp; power and traps follow the new rules',()=>{
+ assert.ok(Math.abs(studio.height(40,39))<.08);assert.equal(studio.height(46,39),1.45);
+ for(let x=40;x<46;x+=.1)assert.ok(Math.abs(studio.height(x+.1,39)-studio.height(x,39))<.06);
+ const s=read('maps/studio.html');assert.ok(s.includes('if(count===3){power=true'));assert.ok(s.includes('if(k==\'up\'&&!power)'));assert.ok(s.includes('secret=30'));assert.ok(s.includes('if(secret>0)continue;'));assert.ok(s.includes('pause=on?60:5'));
+});

@@ -2,13 +2,13 @@
 <html lang="fr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Zombie Fiesta</title>
-<meta name="claude:search" content="Zombie Fiesta is a cartoon first-person zombie wave survival game in French. Players pick one of three maps, a funfair, a manor of automatons or an abandoned carnival, then buy weapons, open doors and survive rounds.">
+<meta name="claude:search" content="Zombie Fiesta is a cartoon first-person zombie wave survival game in French. Players pick one of three maps, a funfair, Studio Alpha, a film studio or an abandoned carnival, then buy weapons, open doors and survive rounds.">
 <style>html,body{height:100%;margin:0;background:#241740}iframe{position:fixed;inset:0;width:100%;height:100%;border:0}</style></head><body>
 <script>
-const GAMES=['maps/funfair.html','maps/manor.html','maps/carnival.html'];
+const GAMES=['maps/funfair.html','maps/studio.html','maps/carnival.html'];
 let fr;
-function load(i,v){if(!Number.isInteger(i)||!GAMES[i])return;if(fr)fr.remove();fr=document.createElement('iframe');fr.allow='fullscreen; gamepad';fr.title='Zombie Fiesta';fr.onload=()=>{const d=fr.contentDocument;if(d&&v)['df','st','q'].forEach((id,n)=>{const e=d.getElementById(id);if(e&&v[n])e.value=v[n]});fr.contentWindow.focus()};fr.src=GAMES[i]+'?v=2.3.3'+(['v1','hd','lod1','lod2'].includes(new URLSearchParams(location.search).get('pizza'))?'&pizza='+new URLSearchParams(location.search).get('pizza'):'')+(new URLSearchParams(location.search).get('arsenal')==='1'?'&arsenal=1':'');document.body.append(fr)}
+function load(i,v){if(!Number.isInteger(i)||!GAMES[i])return;if(fr)fr.remove();fr=document.createElement('iframe');fr.allow='fullscreen; gamepad';fr.title='Zombie Fiesta';fr.onload=()=>{const d=fr.contentDocument;if(d&&v)['df','st','q'].forEach((id,n)=>{const e=d.getElementById(id);if(e&&v[n])e.value=v[n]});fr.contentWindow.focus()};fr.src=GAMES[i]+'?v=3.0.0'+(['v1','hd','lod1','lod2'].includes(new URLSearchParams(location.search).get('pizza'))?'&pizza='+new URLSearchParams(location.search).get('pizza'):'')+(new URLSearchParams(location.search).get('arsenal')==='1'?'&arsenal=1':'');document.body.append(fr)}
 addEventListener('message',e=>{if(fr&&e.source===fr.contentWindow&&e.data&&Number.isInteger(e.data.map)&&GAMES[e.data.map])load(e.data.map,e.data.v)});
-load(0);
+load(new URLSearchParams(location.search).get('map')==='funfair'?0:new URLSearchParams(location.search).get('map')==='carnival'?2:1);
 </script></body></html>
 

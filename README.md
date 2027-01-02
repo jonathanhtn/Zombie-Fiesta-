@@ -2,6 +2,13 @@
 
 Branche expérimentale. La branche main reste la version publique stable.
 
+## V3.0.0 — Studio Alpha (première version jouable)
+- Nouvelle carte originale par défaut : entrée ovale, western, station sci-fi, cour des caméras, cimetière et salle de montage, archives secrètes. Le manoir est retiré du menu mais conservé dans les sources. Fête foraine et carnaval toujours disponibles.
+- Architecture et matériaux procéduraux (relief, normales, rugosité, bois, pierre, métal, tapis usé), décors thématiques et enseignes, éclairages colorés, rails, caravanes, soucoupe, fond vert déchiré et accessoires de cinéma. Décors statiques regroupés par matériau et secteur, collisions communes à la navigation.
+- 15 barricades, 5 atouts, 5 portes payantes (dont un raccourci western/cimetière ajouté à 750 points), 3 interrupteurs dont le troisième au cimetière, 3 pièges thématiques, coffre, établi et amélioration des armes.
+- Salle de montage surélevée accessible par rampe, passerelle western décorative. Archives isolées accessibles par trappe, séjour limité à 30 s, retour manuel ou automatique, Tesla + 500 points une fois par partie. Terminal narratif non interactif.
+- Armes et personnages GLB existants conservés, pause entre manches de 60 s, modes mobiles conservés. Comparaison réelle de la fluidité et de la qualité graphique sur iPhone encore nécessaire.
+
 ## V2.3.3 — livreur de pizza V2
 - Nouveau GLB haute définition par défaut, textures 2048 × 2048, carte de normales et carte ORM (occlusion, rugosité, métal).
 - Comparaison directe : `?pizza=v1` (original), `?pizza=hd` (V2), `?pizza=lod1` (1024), `?pizza=lod2` (512). Le choix reste actif lors des changements de carte.

@@ -1,0 +1,57 @@
+/* Studio Alpha: original plan, shared geometry / gameplay coordinates in metres.
+   All collision, flow fields, floor art and door positions use this grid. */
+const ZFStudioLayout=(()=>{
+ const W=68,D=49,rooms=[
+  {id:'lobby',x:34,z:8,rx:7.6,rz:6.4,name:'ENTRÉE & BILLETTERIE'},
+  {id:'western',x:13,z:23,rx:9.2,rz:10.1,name:'DUEL AU SOLEIL'},
+  {id:'scifi',x:55,z:23,rx:9.7,rz:10.2,name:'STATION ZÉRO'},
+  {id:'court',x:34,z:23,rx:8.8,rz:8.6,name:'COUR DES CAMÉRAS'},
+  {id:'cemetery',x:34,z:39,rx:9.0,rz:7.3,name:'CIMETIÈRE DE DÉCOR'},
+  {id:'edit',x:46,z:39,rx:5.3,rz:5.5,name:'SALLE DE MONTAGE'},
+  {id:'secret',x:12,z:42,rx:4.7,rz:3.7,name:'SOUS-SOL SECRET'}
+ ];
+ const paths=[
+  ['lobby',[[27,8],[23,8],[20,10],[16,13],[13,15]],1.65],
+  ['lobby',[[41,8],[45,8],[48,10],[52,13],[55,15]],1.65],
+  ['court',[[34,13],[34,17]],1.8],
+  ['western',[[21,23],[27,23]],1.7],
+  ['scifi',[[41,23],[47,23]],1.7],
+  ['court',[[34,30],[34,34]],1.8],
+  ['cemetery',[[18,30],[21,33],[25,37],[28,39]],1.65],
+  ['edit',[[40,39],[46,39]],1.65]
+ ];
+ const seg=(x,z,a,b)=>{const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-a[0]-t*dx,z-a[1]-t*dz)};
+ function zone(x,z){for(const r of rooms)if(((x-r.x)/r.rx)**2+((z-r.z)/r.rz)**2<=1)return r.id;
+  for(const[id,p,w]of paths)for(let i=1;i<p.length;i++)if(seg(x,z,p[i-1],p[i])<=w)return id;return null;}
+ const A=Array.from({length:D},(_,z)=>Array.from({length:W},(_,x)=>zone(x+.5,z+.5)));
+ const grid=A.map((row,z)=>row.map((id,x)=>id?'.':[-1,0,1].some(a=>[-1,0,1].some(b=>A[z+a]?.[x+b]))?'#':'X'));
+ const DOORS={A:750,B:750,C:1000,D:1000,E:750}; // E controls the western shortcut, to preserve purchased access.
+ // Door cross sections are the full walkable corridor width.
+ for(const [letter,x,z,orientation] of [['A',24,8,'x'],['B',43,8,'x'],['C',23,23,'x'],['D',44,23,'x'],['E',22,34,'x']]){
+  for(let i=-4;i<=4;i++){const X=orientation==='x'?x:x+i,Z=orientation==='x'?z+i:z;if(grid[Z]?.[X]==='.')grid[Z][X]=letter;}
+ }
+ const dirs=[[1,0],[-1,0],[0,1],[0,-1]],windows=[];
+ function windowNear(x,z,dx,dz){let best=null,score=Infinity;for(let Z=1;Z<D-1;Z++)for(let X=1;X<W-1;X++){if(grid[Z][X]!=='#'||grid[Z+dz]?.[X+dx]!=='X'||grid[Z-dz]?.[X-dx]!=='.')continue;if(windows.some(w=>Math.hypot(w.x-X,w.z-Z)<3))continue;const q=Math.hypot(X-x,Z-z);if(q<score){score=q;best={x:X,z:Z,dx,dz}}}if(best){grid[best.z][best.x]='W';windows.push(best);}}
+ for(const v of [[29,3,0,-1],[38,3,0,-1],[25,5,0,-1],[42,5,0,-1],[6,19,-1,0],[8,30,0,1],[13,12,0,-1],[62,19,1,0],[60,30,0,1],[55,12,0,-1],[26,26,-1,0],[40,29,0,1],[30,45,0,1],[37,45,0,1],[49,40,1,0]])windowNear(...v);
+ const M=grid.map(r=>r.join(''));
+ const tile=(x,z)=>M[z]?.[x]||'X';
+ const wallDir=(x,z)=>dirs.find(([a,b])=>tile(x+a,z+b)==='#'&&tile(x-a,z-b)==='.')||dirs.find(([a,b])=>tile(x+a,z+b)==='#')||[0,-1];
+ function fixtureNear(x,z,id){let best=null,d=Infinity;for(let Z=1;Z<D-1;Z++)for(let X=1;X<W-1;X++){if(tile(X,Z)!=='.'||zone(X+.5,Z+.5)!==id||!dirs.some(([a,b])=>tile(X+a,Z+b)==='#'&&tile(X-a,Z-b)==='.'))continue;if(items.some(i=>Math.hypot(i[0]-X,i[1]-Z)<2))continue;const n=Math.hypot(x-X,z-Z);if(n<d){d=n;best=[X,Z]}}return best}
+ const items=[];
+ for(const [x,z,id,k,c]of [
+  [39,5,'lobby','revive',1500],[29,10,'lobby','smg',1000],
+  [6,25,'western','tap',2000],[13,14,'western','lev',0],[7,20,'western','trap',1000],[15,30,'western','pompe',1500],
+  [60,28,'scifi','stam',2000],[55,31,'scifi','lev',0],[61,18,'scifi','trap',1000],
+  [28,27,'court','box',950],[40,27,'court','hp',2500],[28,17,'court','bench',0],
+  [35,44,'cemetery','fast',3000],[28,40,'cemetery','lev',0],
+  [47,37,'edit','up',5000],[49,41,'edit','trap',1000],
+  [12,31,'western','hatch',0],[12,44,'secret','reward',0]]){const p=fixtureNear(x,z,id);if(p)items.push([...p,k,c,id]);}
+ for(const [x,z]of [[31,5],[10,18],[57,17],[36,28],[31,42]])if(tile(x,z)==='.')items.push([x,z,'part',0,zone(x+.5,z+.5)]);
+ const spawn={x:34.5,z:3.5,yaw:Math.PI};
+ // Ramp leads to a raised editing studio; no stacked navigation surfaces.
+ function height(x,z){const id=zone(x,z);if((id==='edit'||id==='cemetery')&&x>40&&z>33)return Math.max(0,Math.min(1.45,(x-40)*.29));if(id==='western'||id==='cemetery')return .045*(1+Math.sin(x*.71)*Math.cos(z*.54))+.025*Math.sin(x*2+z)*Math.cos(z*1.6);return 0}
+ function name(x,z){return rooms.find(r=>r.id===zone(x,z))?.name||'COULISSES'}
+ const trapSpecs={};for(const[x,z,k,,id]of items)if(k==='trap'){let [a,b]=wallDir(x,z);trapSpecs[x+','+z]=[x+.5-a*2-1.25,z+.5-b*2-1.25,x+.5-a*2+1.25,z+.5-b*2+1.25,id];}
+ return {W,D,rooms,paths,M,DOORS,windows,items,zone,tile,wallDir,height,name,spawn,trapSpecs};
+})();
+if(typeof module!=='undefined')module.exports=ZFStudioLayout;
