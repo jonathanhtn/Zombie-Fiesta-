@@ -1,5 +1,5 @@
 /* Local GLB weapon library. Supports the indexed, embedded, static GLB 2.0
-   subset used by the seven original Zombie Fiesta assets. No CDN loader required. */
+   subset used by the ten original Zombie Fiesta assets. No CDN loader required. */
 const ZFWeapons=(()=>{
   const catalog=Object.freeze({
     pistol:{file:'pistolet_confettis_3d.glb',name:'Pistolet à confettis',length:.34,back:.13,muzzleY:.12,holdY:-.10},
@@ -8,7 +8,10 @@ const ZFWeapons=(()=>{
     sniper:{file:'canon_bowling_3d.glb',name:'Canon bowling',length:.55,back:.18,muzzleY:.015,holdY:-.12},
     gros:{file:'bazooka_flamant_rose_3d.glb',name:'Bazooka flamant rose',length:.57,back:.20,muzzleY:.14,holdY:-.12},
     frelon:{file:'lance_ruche_miel_3d.glb',name:'Lance-ruche à miel',length:.56,back:.19,muzzleY:.09,holdY:-.12},
-    eventail:{file:'guitare_tronconneuse_3d.glb',name:'Guitare-tronçonneuse',length:.59,back:.20,muzzleY:0,holdY:-.12}
+    eventail:{file:'guitare_tronconneuse_3d.glb',name:'Guitare-tronçonneuse',length:.59,back:.20,muzzleY:0,holdY:-.12},
+    smg:{file:'mitraillette_bonbons_3d.glb',name:'Mitraillette à bonbons',length:.50,back:.15,muzzleY:.07,holdY:-.12},
+    laser:{file:'fusil_ventouse_electrique_3d.glb',name:'Fusil à ventouses électriques',length:.55,back:.19,muzzleY:.08,holdY:-.12},
+    cowboy:{file:'propulseur_gnomes_3d.glb',name:'Propulseur de gnomes',length:.56,back:.18,muzzleY:.11,holdY:-.12}
   });
   const base=typeof document!=='undefined'&&document.currentScript?new URL('weapons/',document.currentScript.src).href:'';
   const caches=new Map(),pending=new Map(),failed=new Set();
@@ -54,7 +57,8 @@ const ZFWeapons=(()=>{
     const model=caches.get(k),info=catalog[k];if(!model)return false;
     const o=model.root.clone(true),p=placement(info,model.box,model.bodyY);
     o.rotation.y=Math.PI/2;o.scale.setScalar(p.scale);o.position.set(0,p.y,p.z);parent.add(o);
-    parent.userData.tip=p.tip;parent.userData.tipY=p.tipY;parent.userData.rotor=o.getObjectByName('Rotor');return true;
+    parent.userData.tip=p.tip;parent.userData.tipY=p.tipY;parent.userData.rotor=o.getObjectByName('Rotor');
+    const parts={};for(const name of ['Rotor','MintDrum','Drum','Lever','Toast_1','Toast_2','MainPlunger','AuxPlunger','BowString','Gnome_1','Gnome_2','BowlingBall','Flamingo_Main','Hive','Chain_Top','Chain_Bottom','Battery','GlobeLid']){const part=o.getObjectByName(name);if(part)parts[name]={o:part,pos:part.position.clone(),rot:part.rotation.clone(),scale:part.scale.clone()}}parent.userData.weaponParts=parts;return true;
   }
   return {catalog,decode,accessor,visibleNode,placement,request,mount,ready:k=>caches.has(k)};
 })();

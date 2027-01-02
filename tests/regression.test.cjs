@@ -34,15 +34,15 @@ const z={m:{rotation:{y:0}},heading:Math.PI-.02,dirX:Math.sin(Math.PI-.02),dirZ:
 test('weapon poses have distinct recoil and smooth reload endpoints',()=>{for(const p of ['maps/funfair.html','maps/manor.html','maps/carnival.html']){const c=read(p),code=c.slice(c.indexOf('function recoilProfile('),c.indexOf('function registerSupport('));const run=new Function(code+`
 const a=weaponPose('pompe',false,1,0,0,0,0,2),b=weaponPose('smg',false,1,0,0,0,0,2),r=weaponPose('pompe',false,0,.5,0,0,0,2),idle=weaponPose('pompe',false,0,0,0,0,0,2),end=weaponPose('pompe',false,0,1,0,0,0,2);return a.z>b.z&&r.y<idle.y&&r.hand>.9&&end.y===idle.y&&reloadEnvelope(0)===0&&reloadEnvelope(1)===0`);assert.ok(run(),p);assert.ok(c.includes('P.rl=P.rlTotal=P.fast?.7:1.6'));assert.ok(c.includes('z.flinch=.18'));assert.ok(c.includes('gun.localToWorld(flash.position)'))}});
 
-test('combat profiles differ between light, automatic, heavy and energy weapons',()=>{for(const p of ['maps/funfair.html','maps/manor.html','maps/carnival.html']){const c=read(p),code=c.slice(c.indexOf('function combatStyle('),c.indexOf('let noiseBuffer'));const profile=new Function(code+'return combatStyle')();const light=profile('pistol'),auto=profile('smg'),heavy=profile('pompe'),energy=profile('laser');assert.ok(heavy[0]>light[0]&&heavy[2]>auto[2]&&energy[4]>light[4]);assert.ok(profile('click')[2]<light[2]);assert.ok(c.includes('flashMat.color.set(G[7])'));assert.ok(c.includes('normalMap:(()=>{const n=nmap(c,3);n.repeat.copy(t.repeat);'))}});
+test('combat profiles differ between light, automatic, heavy and energy weapons',()=>{for(const p of ['maps/funfair.html','maps/manor.html','maps/carnival.html']){const c=read(p),code=c.slice(c.indexOf('function combatStyle('),c.indexOf('let noiseBuffer'));const profile=new Function(code+'return combatStyle')();const light=profile('pistol'),auto=profile('smg'),heavy=profile('pompe'),energy=profile('laser');assert.ok(heavy[0]>light[0]&&heavy[2]>auto[2]&&energy[4]>light[4]);assert.ok(profile('click')[2]<light[2]);assert.ok(c.includes('flashMat.color.set(fx?fx.accent:G[7])'));assert.ok(c.includes('normalMap:(()=>{const n=nmap(c,3);n.repeat.copy(t.repeat);'))}});
 test('fallen zombies clear promptly, are bounded, and do not count as living',()=>{for(const p of ['maps/funfair.html','maps/manor.html','maps/carnival.html']){const c=read(p),code=c.slice(c.indexOf('const fallen=[];'),c.indexOf('function combatStyle('));const run=new Function('const zy=()=>0;let removed=0;function removeZombie(){removed++}'+code+`
 function z(){return {m:{position:{y:0},rotation:{},scale:{x:1,setScalar(x){this.x=x}}}}}
 for(let i=0;i<6;i++)fallZombie(z());if(fallen.length!==4||removed!==2)return false;updateFallen(.32);if(fallen.some(f=>f.m.rotation.x>-1))return false;updateFallen(.54);if(fallen.length||removed!==6)return false;fallZombie(z());clearFallen();return fallen.length===0&&removed===7
 `);assert.ok(run(),p);assert.ok(c.includes('P.kills++;fallZombie(z);Z.splice(Z.indexOf(z),1)'));assert.ok(c.includes('clearFallen();miniAt='))}});
 test('landmark posters are against walls, away from interaction fixtures and each other',()=>{for(const p of ['maps/funfair.html','maps/manor.html','maps/carnival.html']){const c=read(p),grid=c.slice(c.indexOf(p.includes('funfair')?'const X=':'const M='),c.indexOf('const $=')),items=c.match(/const IT=\[[^\n]*;/)[0],code=c.slice(c.indexOf('function posterSpots('),c.indexOf('function addScenePosters('));const [M,IT,spots]=new Function(grid+items+code+'return [M,IT,posterSpots()]')();assert.ok(spots.length>=3,p);assert.ok(spots.length<=12);for(const [x,z,a,b] of spots){assert.equal(M[z+b][x+a],'#');assert.equal(M[z][x],'.');assert.ok(IT.every(i=>Math.hypot(i[0]-x,i[1]-z)>=2.5));assert.ok(spots.every(i=>i[0]===x&&i[1]===z||Math.hypot(i[0]-x,i[1]-z)>=7))}}});
-test('seven GLB models contain supported indexed geometry and embedded textures with coherent FPS placement',()=>{
+test('ten GLB models contain supported indexed geometry and embedded textures with coherent FPS placement',()=>{
  const W=require('../assets/weapon-models.js');
- assert.equal(Object.keys(W.catalog).length,7);
+ assert.equal(Object.keys(W.catalog).length,10);
  for(const [k,info] of Object.entries(W.catalog)){
   const b=fs.readFileSync(path.join(__dirname,'..','assets','weapons',info.file));
   const doc=W.decode(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)),g=doc.json;
@@ -69,7 +69,7 @@ test('seven GLB models contain supported indexed geometry and embedded textures 
 test('all maps load the same lazy GLB library with request guard and fallback weapon geometry',()=>{
  for(const p of ['maps/funfair.html','maps/manor.html','maps/carnival.html']){
   const c=read(p);
-  assert.ok(c.includes('../assets/weapon-models.js?v=2.1.0'));
+  assert.ok(c.includes('../assets/weapon-models.js?v=2.1.1'));
   assert.ok(c.includes('ZFWeapons.mount(w.k,gun)'));
   assert.ok(c.includes('gun.userData.ticket===ticket'));
   assert.ok(c.includes('P.guns[P.cur]===w'));
@@ -87,5 +87,30 @@ test('optional arsenal selector is isolated from normal game progression',()=>{
  assert.ok(read('index.html').includes("'&arsenal=1'"));
  for(const p of ['maps/funfair.html','maps/manor.html','maps/carnival.html']){
   const c=read(p);assert.ok(c.includes("get('arsenal')==='1'"));assert.ok(c.includes("if(arsenalTest&&ZFWeapons.catalog[$('arsenalPick').value])"));
+ }
+});
+test('all ten projectile profiles have unique payloads, sounds, reloads and finite travel',()=>{
+ const W=require('../assets/weapon-models.js'),E=require('../assets/weapon-effects.js');
+ assert.deepEqual(Object.keys(E.profiles).sort(),Object.keys(W.catalog).sort());
+ for(const key of ['kind','reload'])assert.equal(new Set(Object.values(E.profiles).map(p=>p[key])).size,10);
+ assert.equal(new Set(Object.values(E.profiles).map(p=>p.audio.join())).size,10);
+ for(const k of Object.keys(W.catalog)){const p=E.profile(k);assert.ok(E.duration(k,15)>=.095&&E.duration(k,15)<=.48);assert.ok(p.back>0&&p.pitch>0&&E.reloadShape(k).length===4);assert.equal(E.pathAt(0,p.arc),0);assert.equal(E.pathAt(1,p.arc),0)}
+});
+test('projectile groups are bounded, arrive once, and reset safely',()=>{
+ const E=require('../assets/weapon-effects.js');
+ class V{constructor(x=0,y=0,z=0){Object.assign(this,{x,y,z})}set(x,y,z){Object.assign(this,{x,y,z});return this}setScalar(x){return this.set(x,x,x)}copy(v){return this.set(v.x,v.y,v.z)}clone(){return new V(this.x,this.y,this.z)}lerp(v,q){return this.set(this.x+(v.x-this.x)*q,this.y+(v.y-this.y)*q,this.z+(v.z-this.z)*q)}distanceTo(v){return Math.hypot(this.x-v.x,this.y-v.y,this.z-v.z)}}
+ class Obj{constructor(){this.position=new V;this.rotation=new V;this.scale=new V;this.quaternion=new V;this.children=[]}add(o){this.children.push(o)}remove(o){this.children=this.children.filter(x=>x!==o)}lookAt(){}rotateZ(z){this.rotation.z=z}clone(){const o=new Obj;o.children=this.children.slice();return o}}
+ const prev=global.THREE;global.THREE={Group:Obj,Mesh:Obj,BoxGeometry:Obj,SphereGeometry:Obj,ConeGeometry:Obj,CylinderGeometry:Obj,TorusGeometry:Obj,MeshBasicMaterial:Obj};
+ try{const world=new Obj,from=new V(0,0,0),to=new V(0,0,12);for(const k of Object.keys(E.profiles))assert.ok(E.launch(world,k,from,to));assert.equal(E.activeCount(),10);for(let i=0;i<60;i++)E.launch(world,'pistol',from,to);assert.equal(E.activeCount(),64);let impacts=0;E.tick(.05,()=>impacts++);assert.equal(impacts,0);E.tick(.5,()=>impacts++);assert.equal(impacts,64);assert.equal(world.children.length,0);assert.equal(E.activeCount(),0);E.tick(.5,()=>impacts++);assert.equal(impacts,64);assert.ok(E.launch(world,'cowboy',from,to));E.clear();assert.equal(world.children.length,0);assert.equal(E.activeCount(),0)}finally{global.THREE=prev}
+});
+test('part animation restores neutral offsets and does not accumulate translation',()=>{
+ const E=require('../assets/weapon-effects.js'),fixture=()=>({o:{position:{x:1,y:2},rotation:{x:0,z:0}},pos:{x:1,y:2},rot:{x:0,z:0}});
+ const parts={MainPlunger:fixture(),AuxPlunger:fixture(),Battery:fixture(),BowString:fixture(),Gnome_1:fixture(),Gnome_2:fixture(),Chain_Top:fixture(),Chain_Bottom:fixture()}, gun={userData:{weaponParts:parts}};
+ E.animateParts(gun,'laser',1,.5,.016);assert.ok(parts.MainPlunger.o.position.x<1);assert.ok(parts.Battery.o.position.y<2);E.animateParts(gun,'laser',0,0,.016);assert.equal(parts.MainPlunger.o.position.x,1);assert.equal(parts.Battery.o.position.y,2);
+ E.animateParts(gun,'cowboy',1,.5,.016);assert.ok(parts.BowString.o.position.x<1);assert.ok(parts.Gnome_1.o.position.y>2);E.animateParts(gun,'cowboy',0,0,.016);assert.equal(parts.BowString.o.position.x,1);assert.equal(parts.Gnome_1.o.position.y,2);
+});
+test('all maps use the visual payloads without changing hitscan damage',()=>{
+ for(const p of ['maps/funfair.html','maps/manor.html','maps/carnival.html']){
+  const c=read(p);assert.ok(c.includes('../assets/weapon-effects.js?v=2.1.1'));assert.ok(c.includes('ZFEffects.launch(S,w.k,from,to)'));assert.ok(c.includes('ZFEffects.tick(dt'));assert.ok(c.includes('ZFEffects.clear()'));assert.ok(c.includes('ZFEffects.animateParts(gun,w.k'));assert.ok(c.includes('hurt(z,G[1]*(1+2*(w.up||0))'));assert.ok(c.includes('cd=G[2]*(P.tap?.67:1)'));
  }
 });

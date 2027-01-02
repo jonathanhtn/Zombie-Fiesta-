@@ -2,6 +2,12 @@
 
 Branche expérimentale. La branche main reste la version publique stable.
 
+## V2.1.1 — arsenal complet et effets personnalisés
+- Dix modèles GLB : ajout de la mitraillette à bonbons, du fusil à ventouses électriques et du propulseur de gnomes (resp. smg, laser, cowboy). Tous accessibles via le mode arsenal et le parcours normal existant.
+- Dix projectiles visuels distincts : confettis, bonbons, tartines, fusées, boules de bowling, flamants, miel, ondes, ventouses et gnomes. Trajectoires, vitesse visuelle, couleurs, rotation, sons, recul, animation de recharge et pièces mobiles propres à chaque arme.
+- Effets regroupés dans un module commun, géométrie et matériaux réutilisés, 64 projectiles visuels maximum, trois projectiles visibles maximum par rafale de plombs, nettoyage lors d'une nouvelle partie. Aucune collision supplémentaire.
+- Dégâts, cadence, munitions, progression et détection instantanée des impacts conservés pour ne pas modifier l’équilibrage. Les projectiles ont une trajectoire cosmétique, pas une nouvelle physique de dégâts. Tester le cadrage, les pièces animées et les FPS sur iPhone.
+
 ## V2.1.0 — refonte graphique, première étape : armes
 - Sept GLB originaux importés avec textures embarquées : pistolet à confettis, fusil toaster, gatling feu d’artifice, canon bowling, bazooka flamant rose, lance-ruche à miel et guitare-tronçonneuse.
 - Modèles chargés à la demande depuis les fichiers locaux, cache par arme, géométrie de secours si un fichier échoue. Le chargement ne bloque pas la partie et ne remplace pas une arme qui a été entre-temps échangée.
