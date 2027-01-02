@@ -2,6 +2,12 @@
 
 Branche expérimentale. La branche main reste la version publique stable.
 
+## V2.3.1 — impact et affrontement des boss
+- Indicateur directionnel de dégâts, marqueurs distincts pour le corps, la tête et l’élimination ; recul visuel orienté selon la provenance.
+- Boss : nom et PV exacts, avertissement avant le coup, fenêtre d’esquive ; la portée, la cadence et les dégâts de base sont conservés.
+- Cadavres : chute orientée, maintien des proportions, disparition progressive par enfoncement, maximum quatre cadavres.
+- Effets de score bornés en nombre ; armes, économie, progression, navigation et fichiers GLB inchangés.
+
 ## V2.3.0 — nouveaux personnages GLB
 - Trois types ordinaires : livreur de pizza, touriste en vacances, clown forain ; alternance à l’apparition sur les trois cartes.
 - Boss alternés à chaque manche de boss : mascotte éventrée et directeur du supermarché. Santé, cadence, dégâts et règles existantes conservés.

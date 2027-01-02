@@ -100,7 +100,7 @@ const ZFZombies=(()=>{
   function state(z,d){
     const barricade=z.out&&z.climb===undefined&&Math.hypot(z.x-z.wx-z.dx*.65,z.z-z.wz-z.dz*.65)<=.1;
     if(z.rise<1)return 'Idle';
-    if(barricade||z.a>.63||z.out&&z.climb!==undefined)return 'Attack';
+    if(barricade||z.attackPending>0||z.a>.63||z.out&&z.climb!==undefined)return 'Attack';
     return z.walkSpeed>(['Skate','Walk'].includes(z.m?.userData?.pizza?.current)?.045:.11)?'Skate':'Idle';
   }
   function update(z,d,dt){

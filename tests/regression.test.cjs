@@ -180,7 +180,7 @@ test('pizza courier chooses motion from actual movement, attacking and barricade
  assert.equal(Z.state(z,3),'Skate');z.walkSpeed=0;assert.equal(Z.state(z,3),'Idle');z.a=1;assert.equal(Z.state(z,.4),'Attack');
  Object.assign(z,{out:true,a:0,wx:0,wz:0,dx:1,dz:0,x:.65});assert.equal(Z.state(z,3),'Attack');z.rise=.5;assert.equal(Z.state(z,3),'Idle');
  for(const p of ['maps/funfair.html','maps/manor.html','maps/carnival.html']){
-  const s=read(p);assert.ok(s.includes('zombie-models.js?v=2.3.0'));assert.ok(s.includes('ZFZombies.request()'));assert.ok(s.includes('ZFZombies.release(m)'));assert.ok(s.includes('z.rise<1||z.boss'));assert.ok(s.includes('if(ZFZombies.update(z,d,dt))return;'));assert.ok(s.includes('rigZombie(m);S.add(m)'));
+  const s=read(p);assert.ok(s.includes('zombie-models.js?v=2.3.1'));assert.ok(s.includes('ZFZombies.request()'));assert.ok(s.includes('ZFZombies.release(m)'));assert.ok(s.includes('z.rise<1||z.boss'));assert.ok(s.includes('if(ZFZombies.update(z,d,dt))return;'));assert.ok(s.includes('rigZombie(m);S.add(m)'));
  }
 });
 
@@ -275,5 +275,41 @@ test('new rig animation switching keeps movement, reacts to hits, and varies bos
  for(let i=1;i<=3;i++){z.a=1;Z.update(z,.5,.016);assert.equal(rig.current,i===3?'Special':'Attack');z.a=0;Z.update(z,1,.4)}
  for(const p of ['maps/funfair.html','maps/manor.html','maps/carnival.html']){
   const s=read(p);assert.ok(s.includes('q.modelKind=ZFZombies.kind(!!q.boss,round)'));assert.ok(s.includes('ZFZombies.mount(z.m,spawn.shadowMat,z.modelKind)'));assert.ok(s.includes('q.hp*=5'));assert.ok(s.includes('ZFZombies.resetOrder()'));
+ }
+});
+
+test('bosses telegraph a single hit and can be dodged without changing ordinary attacks',()=>{
+ const C=require('../assets/zombie-combat.js');let hits=0;const hit=()=>hits++;
+ const common={a:0};assert.equal(C.attack(common,.016,true,hit),'hit');assert.equal(hits,1);assert.equal(common.a,1.1);assert.equal(C.attack(common,.016,true,hit),'idle');
+ for(const key of ['mascotte','directeur']){
+  const z={a:0,boss:true,modelKind:key};const before=hits;
+  assert.equal(C.attack(z,.016,true,hit),'windup');assert.equal(hits,before);assert.equal(z.a,1.1);
+  const duration=C.bossProfile(z).windup;assert.equal(C.attack(z,duration/2,true,hit),'windup');
+  assert.equal(C.attack(z,duration/2,false,hit),'miss');assert.equal(hits,before);
+  z.a=0;C.attack(z,.016,true,hit);assert.equal(C.attack(z,duration+.01,true,hit),'hit');assert.equal(hits,before+1);
+  assert.equal(C.attack(z,.016,true,hit),'idle');assert.equal(hits,before+1);
+ }
+});
+test('impact direction, hitmarker priority, and fall poses remain bounded and finite',()=>{
+ const C=require('../assets/zombie-combat.js'),z={x:0,z:0,heading:0,variant:0,m:{position:{y:0},rotation:{x:0,z:0},scale:{x:1}}};
+ C.impact(z,{x:0,z:1});assert.ok(C.recoil(z).pitch<0);
+ C.impact(z,{x:0,z:-1});assert.ok(C.recoil(z).pitch>0);
+ C.impact(z,{x:1,z:0},true);assert.ok(C.recoil(z).roll>0);
+ const p={x:0,z:0,yaw:0};assert.equal(C.indicator(p,{x:0,z:-1}),0);assert.equal(C.indicator(p,{x:1,z:0}),90);assert.equal(C.indicator(p,{x:-1,z:0}),-90);
+ assert.ok(Math.abs(C.indicator(p,{x:0,z:1}))===180);
+ assert.ok(C.marker(false,true,true).time>C.marker(true,false,false).time);
+ for(const boss of [false,true]){z.boss=boss;const f=C.startFall(z,0);let q=C.fallPose(f);assert.equal(q.y,0);f.t=.6;q=C.fallPose(f);assert.ok(Math.abs(q.x)>1);assert.ok(!q.done);f.t=2;q=C.fallPose(f);assert.ok(q.done&&q.y<0);assert.equal(z.m.scale.x,1)}
+});
+test('all maps resolve combat through the shared module, initialize true boss HP, and clear cues',()=>{
+ const C=require('../assets/zombie-combat.js');
+ for(const p of ['maps/funfair.html','maps/manor.html','maps/carnival.html']){
+  const c=read(p),func=c.slice(c.indexOf('function enemyAttack(z,dt)'),c.indexOf('function update(dt)'));
+  const check=new Function('ZFCombat', 'let P={x:1,z:1,y:0,hp:100,hurt:9},easy=false,damageCue=null,blocked=false;const zy=z=>z.y||0,free=()=>!blocked;'+func+`
+  const z={x:1.5,z:1,a:0};enemyAttack(z,.016);if(P.hp!==55||damageCue.x!==1.5)return false;
+  z.a=0;blocked=true;enemyAttack(z,.016);if(P.hp!==55)return false;blocked=false;
+  z.boss=true;z.modelKind='mascotte';enemyAttack(z,.016);if(P.hp!==55||!z.attackPending)return false;
+  P.x=3;enemyAttack(z,.6);return P.hp===55&&z.attackPending===0
+  `);assert.ok(check(C),p);
+  assert.ok(c.includes('q.name=ZFZombies.catalog[q.modelKind].name;q.max=q.hp'));assert.ok(c.includes('id="damageCue"'));assert.ok(c.includes('damageCue=null'));assert.ok(c.includes('zombie-combat.js?v=2.3.1'));assert.ok(c.includes('ZFCombat.fallPose(f)'));assert.ok(c.includes('old.length>=12'));
  }
 });
