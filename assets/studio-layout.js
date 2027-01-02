@@ -50,7 +50,7 @@ const ZFStudioLayout=(()=>{
   [35,44,'cemetery','fast',3000],[28,40,'cemetery','lev',0],
   [47,37,'edit','up',5000],[49,41,'edit','trap',1000],
   [12,31,'western','hatch',0],[12,44,'secret','reward',0],
-  [9,40,'secret','archive_clue',0],[8,42,'secret','archive_camera',0],[15,42,'secret','archive_cut',0],[14,40,'secret','archive_project',0]]){const p=fixtureNear(x,z,id);if(p)items.push([...p,k,c,id]);}
+  [32,3,'lobby','archive_clue',0],[10,28,'western','archive_camera',0],[45,37,'edit','archive_cut',0],[59,26,'scifi','archive_project',0]]){const p=fixtureNear(x,z,id);if(p)items.push([...p,k,c,id]);}
  for(const [x,z]of [[31,5],[10,18],[57,17],[36,28],[31,42]])if(tile(x,z)==='.')items.push([x,z,'part',0,zone(x+.5,z+.5)]);
  const spawn={x:34.5,z:3.5,yaw:Math.PI};
  // Ramp leads to a raised editing studio; no stacked navigation surfaces.
@@ -78,16 +78,20 @@ const ZFStudioLayout=(()=>{
   return max;
  }
  const archiveLabels={archive_camera:'CAMÉRA',archive_cut:'MONTAGE',archive_project:'PROJECTION'};
+ const archiveLocations={archive_camera:'Western',archive_cut:'Salle de montage',archive_project:'Science-fiction'};
+ const partNames=['Plaque de protection','Sangle de fixation','Bobine de câble','Boulons et écrous','Engrenage'];
+ const partLabels=Object.fromEntries(items.filter(i=>i[2]==='part').map((i,n)=>[i.slice(0,2).join(','),partNames[n]]));
+ function absorbArmor(armor,damage){const absorbed=Math.min(Math.max(0,armor||0),damage*.6);return {armor:Math.max(0,(armor||0)-absorbed),damage:damage-absorbed}}
  function createArchive(random=Math.random){
   const order=Object.keys(archiveLabels);for(let i=order.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}
   let progress=0,clue=false,searched=false,claimed=false,deferred=false;
   return {order,read(){clue=true;return order.map(k=>archiveLabels[k]).join(' → ')},
-   press(k){if(progress===order.length)return 'unlocked';if(k!==order[progress]){progress=0;return 'wrong'}progress++;return progress===order.length?'unlocked':'correct'},
+   press(k){if(!clue)return 'clue';if(progress===order.length)return 'unlocked';if(k!==order[progress]){progress=0;return 'wrong'}progress++;return progress===order.length?'unlocked':'correct'},
    search(){if(progress!==order.length||searched)return false;searched=true;return true},
    take(){if(!searched||claimed||deferred)return false;claimed=true;return true},
    defer(){if(searched&&!claimed)deferred=true},reopen(){deferred=false},
    get progress(){return progress},get clue(){return clue},get unlocked(){return progress===order.length},get searched(){return searched},get claimed(){return claimed},get deferred(){return deferred}};
  }
- return {W,D,rooms,paths,M,DOORS,windows,items,zone,tile,wallDir,height,name,spawn,trapSpecs,backstage,windowLocal,traceShot,archiveLabels,createArchive};
+ return {W,D,rooms,paths,M,DOORS,windows,items,zone,tile,wallDir,height,name,spawn,trapSpecs,backstage,windowLocal,traceShot,archiveLabels,archiveLocations,partLabels,absorbArmor,createArchive};
 })();
 if(typeof module!=='undefined')module.exports=ZFStudioLayout;

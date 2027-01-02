@@ -11,7 +11,8 @@ const ZFEffects=(()=>{
   frelon:{kind:'honey',color:'#ffb52e',accent:'#ffe387',speed:34,arc:.07,spin:7,back:.029,pitch:.075,drop:.16,tilt:.39,roll:.30,hand:.19,reload:'hive',audio:[.72,.05,.083,1900,460,180,.12,'sine']},
   eventail:{kind:'wave',color:'#64e5ff',accent:'#ff57bf',speed:32,arc:0,spin:2,back:.095,pitch:.17,drop:.15,tilt:.29,roll:.48,hand:.16,reload:'cell',audio:[1.14,.085,.20,2000,450,75,.18,'sawtooth']},
   laser:{kind:'plunger',color:'#48edff',accent:'#9e71ff',speed:48,arc:.015,spin:4,back:.044,pitch:.115,drop:.19,tilt:.42,roll:.20,hand:.23,reload:'battery',audio:[1.06,.08,.14,3200,1200,220,.15,'sine']},
-  cowboy:{kind:'gnome',color:'#ee4a44',accent:'#e8f4e3',speed:25,arc:.18,spin:5,back:.10,pitch:.25,drop:.22,tilt:.51,roll:.29,hand:.27,reload:'gnome',audio:[1.16,.085,.18,1300,360,60,.17,'triangle']}
+  cowboy:{kind:'gnome',color:'#ee4a44',accent:'#e8f4e3',speed:25,arc:.18,spin:5,back:.10,pitch:.25,drop:.22,tilt:.51,roll:.29,hand:.27,reload:'gnome',audio:[1.16,.085,.18,1300,360,60,.17,'triangle']},
+  tesla:{kind:'plasma',color:'#48cfff',accent:'#eaffff',speed:52,arc:0,spin:11,back:.13,pitch:.20,drop:.21,tilt:.35,roll:.2,hand:.24,reload:'capacitor',audio:[1.35,.10,.23,3800,760,85,.22,'sawtooth']}
  });
  const active=[],pool=new Map(),templates=new Map(),geos={},mats={};
  const MAX=64,MAX_PER_KIND=8;
@@ -30,6 +31,7 @@ const ZFEffects=(()=>{
   else if(p.kind==='wave'){part(g,'ring',c,0,0,0,.32,.32,.09);part(g,'ring',a,0,0,-.12,.23,.23,.06)}
   else if(p.kind==='plunger'){part(g,'tube',a,0,0,-.07,.045,.24,.045,Math.PI/2);part(g,'cone',c,0,0,.08,.20,.12,.20,Math.PI/2);part(g,'ring','#e7ffff',0,0,.13,.22,.22,.06);part(g,'box',c,.075,.035,-.09,.035,.035,.20,0,.25)}
   else if(p.kind==='gnome'){part(g,'tube','#327c58',0,-.065,0,.16,.16,.15);part(g,'ball','#ffd2a3',0,.04,0,.14,.14,.14);part(g,'cone',c,0,.18,0,.18,.25,.18);part(g,'cone',a,0,-.015,.065,.13,.15,.09,Math.PI);part(g,'ball','#2a2933',0,.045,.08,.04,.031,.04)}
+  else if(p.kind==='plasma'){part(g,'ball',a,0,0,0,.14,.14,.22);for(let i=0;i<3;i++)part(g,'ring',c,0,0,-i*.08,.23-i*.04,.23-i*.04,.06);}
   templates.set(k,g);return g;
  }
  function duration(k,d){const p=profiles[k];return Math.max(.095,Math.min(.48,d/p.speed))}
@@ -38,7 +40,7 @@ const ZFEffects=(()=>{
  function dispose(f){f.scene.remove(f.o);const b=pool.get(f.k);if(b.length<MAX_PER_KIND)b.push(f.o)}
  function tick(dt,impact){for(let i=active.length-1;i>=0;i--){const f=active[i],p=profiles[f.k];f.t+=dt;const q=Math.min(1,f.t/f.d);f.o.position.copy(f.from).lerp(f.to,q);f.o.position.y+=pathAt(q,p.arc);f.o.quaternion.copy(f.rot);f.o.rotateZ(f.t*p.spin);if(f.t>=f.d){if(impact)impact(f.to,p);dispose(f);active.splice(i,1)}}}
  function clear(){for(const f of active)dispose(f);active.length=0}
- function reloadShape(k){const p=profiles[k];if(!p)return null;return {card:['box',.042,.115,.065],drum:['tube',.10,.075,.10],toast:['box',.105,.075,.035],belt:['tube',.06,.14,.06],ball:['ball',.13,.13,.13],pink:['ball',.09,.13,.09],hive:['ball',.10,.13,.10],cell:['box',.05,.11,.06],battery:['tube',.07,.12,.07],gnome:['cone',.10,.16,.10]}[p.reload]}
+ function reloadShape(k){const p=profiles[k];if(!p)return null;return {card:['box',.042,.115,.065],drum:['tube',.10,.075,.10],toast:['box',.105,.075,.035],belt:['tube',.06,.14,.06],ball:['ball',.13,.13,.13],pink:['ball',.09,.13,.09],hive:['ball',.10,.13,.10],cell:['box',.05,.11,.06],battery:['tube',.07,.12,.07],gnome:['cone',.10,.16,.10],capacitor:['tube',.09,.15,.09]}[p.reload]}
  function animateParts(gun,k,shot,reload,dt){const parts=gun.userData.weaponParts||{},r=Math.sin(Math.PI*reload),s=Math.min(1,shot),seat=reload>.70&&reload<.90?Math.sin((reload-.70)/.20*Math.PI):0;
   const move=(name,axis,v)=>{const a=parts[name];if(a)a.o.position[axis]=a.pos[axis]+v},rot=(name,axis,v)=>{const a=parts[name];if(a)a.o.rotation[axis]=a.rot[axis]+v};
   const spin=(name,axis,v)=>{const a=parts[name];if(a)a.o.rotation[axis]+=dt*v};
@@ -51,6 +53,7 @@ const ZFEffects=(()=>{
   if(k==='frelon')rot('Hive','x',.1*Math.sin(s*9)+r*.3);
   if(k==='eventail'){move('Chain_Top','x',.027*Math.sin(s*22));move('Chain_Bottom','x',-.027*Math.sin(s*22));move('Belt','y',-.12*r)}
   if(k==='laser'){move('MainPlunger','x',-.14*s);move('AuxPlunger','x',-.07*s);move('Battery','y',-.12*r)}
+  if(k==='tesla'){move('Battery','y',-.18*r);spin('CopperCoil','x',s*9)}
   if(k==='cowboy'){move('BowString','x',-.16*s);move('Gnome_1','y',.08*r);move('Gnome_2','y',.08*r)}
  }
  return {profiles,profile,launch,tick,clear,duration,pathAt,reloadShape,geometry,animateParts,activeCount:()=>active.length};

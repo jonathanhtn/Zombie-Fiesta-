@@ -2,6 +2,14 @@
 
 Branche expérimentale. La branche main reste la version publique stable.
 
+## V3.0.3 — exploration, protection et navigation
+- Fiche d'indices en billetterie, trois consoles réparties entre western, science-fiction et montage ; ordre aléatoire et récompense Tesla dans les archives, sans prise obligatoire.
+- Établi : collecter cinq composants métalliques et de bricolage identifiables pour fabriquer un gilet de 100 points. Il absorbe 60 % des dégâts de mêlée tant qu'il reste de l'armure ; réparation à 750 points. Plus de Tesla à l'établi.
+- Canon Tesla GLB original avec chambre vitrée, prise en main FPS, projectile plasma et recharge du condensateur.
+- Barricades : texture de façade continue, plinthes raccordées et volumes arrière occultants conservés.
+- Navigation Studio : champ partagé au quart de mètre, obstacles orientés selon leur forme (caravanes), recherche de dégagement, et secours exceptionnel hors de vue après 12 s de blocage. Ni suppression de zombie, ni modification des dégâts ou récompenses.
+- Tests automatiques de progression, protection et navigation ; contrôle visuel et mesure FPS sur iPhone encore à faire.
+
 ## V3.0.2 — boucle des studios et salle de pause
 - Nouveau couloir couvert entre le western et la science-fiction, passant par une salle de pause café au sud de la cour des caméras. On peut revenir par les accès existants et réaliser une boucle sans demi-tour.
 - Deux portes de 750 points préservent la progression. La salle de pause reste une zone de jeu normale, accessible aux zombies ; aucune nouvelle protection ou mécanique d'économie.

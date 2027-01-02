@@ -1,5 +1,5 @@
 /* Local GLB weapon library. Supports the indexed, embedded, static GLB 2.0
-   subset used by the ten original Zombie Fiesta assets. No CDN loader required. */
+   subset used by the eleven original Zombie Fiesta assets. No CDN loader required. */
 const ZFWeapons=(()=>{
   const catalog=Object.freeze({
     pistol:{file:'pistolet_confettis_3d.glb',name:'Pistolet à confettis',length:.34,back:.13,muzzleY:.12,holdY:-.10},
@@ -11,7 +11,8 @@ const ZFWeapons=(()=>{
     eventail:{file:'guitare_tronconneuse_3d.glb',name:'Guitare-tronçonneuse',length:.59,back:.20,muzzleY:0,holdY:-.12},
     smg:{file:'mitraillette_bonbons_3d.glb',name:'Mitraillette à bonbons',length:.50,back:.15,muzzleY:.07,holdY:-.12},
     laser:{file:'fusil_ventouse_electrique_3d.glb',name:'Fusil à ventouses électriques',length:.55,back:.19,muzzleY:.08,holdY:-.12},
-    cowboy:{file:'propulseur_gnomes_3d.glb',name:'Propulseur de gnomes',length:.56,back:.18,muzzleY:.11,holdY:-.12}
+    cowboy:{file:'propulseur_gnomes_3d.glb',name:'Propulseur de gnomes',length:.56,back:.18,muzzleY:.11,holdY:-.12},
+    tesla:{file:'canon_tesla_3d.glb',name:'Canon Tesla',length:.60,back:.22,muzzleY:.07,holdY:-.14}
   });
   const base=typeof document!=='undefined'&&document.currentScript?new URL('weapons/',document.currentScript.src).href:'';
   const caches=new Map(),pending=new Map(),failed=new Set();
@@ -36,7 +37,7 @@ const ZFWeapons=(()=>{
     const {json,bin}=doc,T=THREE;
     const textureCache=new Map();
     function texture(i){const source=json.textures[i].source;if(!textureCache.has(source)){const image=json.images[source],v=json.bufferViews[image.bufferView],url=URL.createObjectURL(new Blob([bin.slice(v.byteOffset||0,(v.byteOffset||0)+v.byteLength)],{type:image.mimeType}));textureCache.set(source,new T.TextureLoader().loadAsync(url).then(t=>{t.flipY=false;t.encoding=T.sRGBEncoding;t.anisotropy=2;return t}).finally(()=>URL.revokeObjectURL(url)))}return textureCache.get(source)}
-    const materials=await Promise.all(json.materials.map(async m=>{const p=m.pbrMetallicRoughness||{},color=p.baseColorFactor||[1,1,1,1],mat=new T.MeshStandardMaterial({color:new T.Color().setRGB(...color.slice(0,3)),roughness:p.roughnessFactor??1,metalness:p.metallicFactor??0,side:m.doubleSided?T.DoubleSide:T.FrontSide});if(p.baseColorTexture)mat.map=await texture(p.baseColorTexture.index);if(m.emissiveFactor)mat.emissive.setRGB(...m.emissiveFactor);if(m.emissiveTexture)mat.emissiveMap=await texture(m.emissiveTexture.index);mat.emissiveIntensity=m.extensions?.KHR_materials_emissive_strength?.emissiveStrength??1;return mat}));
+    const materials=await Promise.all(json.materials.map(async m=>{const p=m.pbrMetallicRoughness||{},color=p.baseColorFactor||[1,1,1,1],mat=new T.MeshStandardMaterial({color:new T.Color().setRGB(...color.slice(0,3)),roughness:p.roughnessFactor??1,metalness:p.metallicFactor??0,side:m.doubleSided?T.DoubleSide:T.FrontSide,transparent:m.alphaMode==='BLEND',opacity:m.alphaMode==='BLEND'?(color[3]??1):1,depthWrite:m.alphaMode!=='BLEND',alphaTest:m.alphaMode==='MASK'?(m.alphaCutoff??.5):0});if(p.baseColorTexture)mat.map=await texture(p.baseColorTexture.index);if(m.emissiveFactor)mat.emissive.setRGB(...m.emissiveFactor);if(m.emissiveTexture)mat.emissiveMap=await texture(m.emissiveTexture.index);mat.emissiveIntensity=m.extensions?.KHR_materials_emissive_strength?.emissiveStrength??1;return mat}));
     const meshes=json.meshes.map(m=>m.primitives.map(p=>{const g=new T.BufferGeometry();for(const [attr,id] of Object.entries(p.attributes)){const a=accessor(doc,id),key={POSITION:'position',NORMAL:'normal',TEXCOORD_0:'uv',COLOR_0:'color'}[attr];if(key)g.setAttribute(key,new T.BufferAttribute(a.array,a.n,a.normalized))}if(p.indices!==undefined){const a=accessor(doc,p.indices);g.setIndex(new T.BufferAttribute(a.array,1))}g.computeBoundingBox();g.computeBoundingSphere();return {g,m:materials[p.material]}}));
     const nodes=json.nodes.map(n=>{const o=new T.Group();o.name=n.name||'';if(n.translation)o.position.fromArray(n.translation);if(n.rotation)o.quaternion.fromArray(n.rotation);if(n.scale)o.scale.fromArray(n.scale);if(n.mesh!==undefined)for(const p of meshes[n.mesh])o.add(new T.Mesh(p.g,p.m));return o});
     json.nodes.forEach((n,i)=>{for(const child of n.children||[])nodes[i].add(nodes[child])});

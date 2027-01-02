@@ -40,9 +40,9 @@ function z(){return {m:{position:{y:0},rotation:{},scale:{x:1,setScalar(x){this.
 for(let i=0;i<6;i++)fallZombie(z());if(fallen.length!==4||removed!==2)return false;updateFallen(.32);if(fallen.some(f=>f.m.rotation.x>-1))return false;updateFallen(.54);if(fallen.length||removed!==6)return false;fallZombie(z());clearFallen();return fallen.length===0&&removed===7
 `);assert.ok(run(),p);assert.ok(c.includes('P.kills++;fallZombie(z);Z.splice(Z.indexOf(z),1)'));assert.ok(c.includes('clearFallen();miniAt='))}});
 test('landmark posters are against walls, away from interaction fixtures and each other',()=>{for(const p of ['maps/funfair.html','maps/manor.html','maps/carnival.html']){const c=read(p),grid=c.slice(c.indexOf(p.includes('funfair')?'const X=':'const M='),c.indexOf('const $=')),items=c.match(/const IT=\[[^\n]*;/)[0],code=c.slice(c.indexOf('function posterSpots('),c.indexOf('function addScenePosters('));const [M,IT,spots]=new Function(grid+items+code+'return [M,IT,posterSpots()]')();assert.ok(spots.length>=3,p);assert.ok(spots.length<=12);for(const [x,z,a,b] of spots){assert.equal(M[z+b][x+a],'#');assert.equal(M[z][x],'.');assert.ok(IT.every(i=>Math.hypot(i[0]-x,i[1]-z)>=2.5));assert.ok(spots.every(i=>i[0]===x&&i[1]===z||Math.hypot(i[0]-x,i[1]-z)>=7))}}});
-test('ten GLB models contain supported indexed geometry and embedded textures with coherent FPS placement',()=>{
+test('eleven GLB models contain supported indexed geometry and embedded textures with coherent FPS placement',()=>{
  const W=require('../assets/weapon-models.js');
- assert.equal(Object.keys(W.catalog).length,10);
+ assert.equal(Object.keys(W.catalog).length,11);
  for(const [k,info] of Object.entries(W.catalog)){
   const b=fs.readFileSync(path.join(__dirname,'..','assets','weapons',info.file));
   const doc=W.decode(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)),g=doc.json;
@@ -89,11 +89,11 @@ test('optional arsenal selector is isolated from normal game progression',()=>{
   const c=read(p);assert.ok(c.includes("get('arsenal')==='1'"));assert.ok(c.includes("if(arsenalTest&&ZFWeapons.catalog[$('arsenalPick').value])"));
  }
 });
-test('all ten projectile profiles have unique payloads, sounds, reloads and finite travel',()=>{
+test('all eleven projectile profiles have unique payloads, sounds, reloads and finite travel',()=>{
  const W=require('../assets/weapon-models.js'),E=require('../assets/weapon-effects.js');
  assert.deepEqual(Object.keys(E.profiles).sort(),Object.keys(W.catalog).sort());
- for(const key of ['kind','reload'])assert.equal(new Set(Object.values(E.profiles).map(p=>p[key])).size,10);
- assert.equal(new Set(Object.values(E.profiles).map(p=>p.audio.join())).size,10);
+ for(const key of ['kind','reload'])assert.equal(new Set(Object.values(E.profiles).map(p=>p[key])).size,11);
+ assert.equal(new Set(Object.values(E.profiles).map(p=>p.audio.join())).size,11);
  for(const k of Object.keys(W.catalog)){const p=E.profile(k);assert.ok(E.duration(k,15)>=.095&&E.duration(k,15)<=.48);assert.ok(p.back>0&&p.pitch>0&&E.reloadShape(k).length===4);assert.equal(E.pathAt(0,p.arc),0);assert.equal(E.pathAt(1,p.arc),0)}
 });
 test('projectile groups are bounded, arrive once, and reset safely',()=>{
@@ -101,7 +101,7 @@ test('projectile groups are bounded, arrive once, and reset safely',()=>{
  class V{constructor(x=0,y=0,z=0){Object.assign(this,{x,y,z})}set(x,y,z){Object.assign(this,{x,y,z});return this}setScalar(x){return this.set(x,x,x)}copy(v){return this.set(v.x,v.y,v.z)}clone(){return new V(this.x,this.y,this.z)}lerp(v,q){return this.set(this.x+(v.x-this.x)*q,this.y+(v.y-this.y)*q,this.z+(v.z-this.z)*q)}distanceTo(v){return Math.hypot(this.x-v.x,this.y-v.y,this.z-v.z)}}
  class Obj{constructor(){this.position=new V;this.rotation=new V;this.scale=new V;this.quaternion=new V;this.children=[]}add(o){this.children.push(o)}remove(o){this.children=this.children.filter(x=>x!==o)}lookAt(){}rotateZ(z){this.rotation.z=z}clone(){const o=new Obj;o.children=this.children.slice();return o}}
  const prev=global.THREE;global.THREE={Group:Obj,Mesh:Obj,BoxGeometry:Obj,SphereGeometry:Obj,ConeGeometry:Obj,CylinderGeometry:Obj,TorusGeometry:Obj,MeshBasicMaterial:Obj};
- try{const world=new Obj,from=new V(0,0,0),to=new V(0,0,12);for(const k of Object.keys(E.profiles))assert.ok(E.launch(world,k,from,to));assert.equal(E.activeCount(),10);for(let i=0;i<60;i++)E.launch(world,'pistol',from,to);assert.equal(E.activeCount(),64);let impacts=0;E.tick(.05,()=>impacts++);assert.equal(impacts,0);E.tick(.5,()=>impacts++);assert.equal(impacts,64);assert.equal(world.children.length,0);assert.equal(E.activeCount(),0);E.tick(.5,()=>impacts++);assert.equal(impacts,64);assert.ok(E.launch(world,'cowboy',from,to));E.clear();assert.equal(world.children.length,0);assert.equal(E.activeCount(),0)}finally{global.THREE=prev}
+ try{const world=new Obj,from=new V(0,0,0),to=new V(0,0,12);for(const k of Object.keys(E.profiles))assert.ok(E.launch(world,k,from,to));assert.equal(E.activeCount(),11);for(let i=0;i<60;i++)E.launch(world,'pistol',from,to);assert.equal(E.activeCount(),64);let impacts=0;E.tick(.05,()=>impacts++);assert.equal(impacts,0);E.tick(.5,()=>impacts++);assert.equal(impacts,64);assert.equal(world.children.length,0);assert.equal(E.activeCount(),0);E.tick(.5,()=>impacts++);assert.equal(impacts,64);assert.ok(E.launch(world,'cowboy',from,to));E.clear();assert.equal(world.children.length,0);assert.equal(E.activeCount(),0)}finally{global.THREE=prev}
 });
 test('part animation restores neutral offsets and does not accumulate translation',()=>{
  const E=require('../assets/weapon-effects.js'),fixture=()=>({o:{position:{x:1,y:2},rotation:{x:0,z:0}},pos:{x:1,y:2},rot:{x:0,z:0}});
@@ -448,7 +448,7 @@ test('Studio archive clue is shuffled per game, errors reset progress, and rewar
 });
 test('Studio archive actions do not claim on search, and return leaves puzzle state intact',()=>{
  const s=read('maps/studio.html'),fragment=s.slice(s.indexOf('function leaveSecret'),s.indexOf("if(k=='part')"));
- const r=new Function('L',`let P={x:12,z:39.8,y:0,vy:0,pts:0,guns:[{}],cur:0},secret=30,secretReturn={x:12,z:30},flowT=0,archive=L.createArchive(()=>0),IT=L.items,H=L.height,studio={updateArchive(){}},given=0;function say(){}function give(k){given++} `+fragment+`}return null} return {state:()=>({P,archive,given,secret}),leaveSecret,near,place(k){const[x,z]=IT.find(i=>i[2]===k);P.x=x+.5;P.z=z+.5},enter(){secret=30;secretReturn={x:12,z:30}}}`)(studio);
+ const r=new Function('L',`let P={x:12,z:39.8,y:0,vy:0,pts:0,guns:[{}],cur:0},secret=30,secretReturn={x:12,z:30},flowT=0,archive=L.createArchive(()=>0),IT=L.items,H=L.height,studio={updateArchive(){}},given=0;function say(){}function give(k){given++} `+fragment+`}return null} return {state:()=>({P,archive,given,secret}),leaveSecret,near,place(k){const[x,z]=IT.find(i=>i[2]===k);P.x=x+.5;P.z=z+.5;P.y=H(P.x,P.z)},enter(){secret=30;secretReturn={x:12,z:30}}}`)(studio);
  r.place('archive_clue');r.near().f();const a=r.state().archive;
  for(const k of a.order){r.place(k);r.near().f()}
  r.place('reward');r.near().f();assert.equal(r.state().given,0);
@@ -477,5 +477,32 @@ test('Studio coffee scenery and minimap include the new area without changing th
  assert.ok(art.includes("['lobby','scifi','edit','secret','cafe','service']"));
  assert.ok(art.includes('hit(cx,cz,2.16,.72,0,1.48)'));
  assert.ok(game.includes("cafe:'#e9be6d99',service:'#c2d7b077'"));
- assert.ok(game.includes('studio-layout.js?v=3.0.2'));
+ assert.ok(game.includes('studio-layout.js?v=3.0.3'));
+});
+
+test('Studio puzzle requires the lobby clue and actions in three different rooms',()=>{
+ const a=studio.createArchive(()=>.5),items=studio.items;
+ assert.equal(a.press(a.order[0]),'clue');assert.equal(a.progress,0);
+ assert.equal(items.find(i=>i[2]==='archive_clue')[4],'lobby');
+ assert.deepEqual(new Set(items.filter(i=>i[2] in studio.archiveLabels).map(i=>i[4])),new Set(['western','scifi','edit']));
+ a.read();for(const k of a.order)a.press(k);assert.ok(a.unlocked);assert.ok(a.search());a.defer();assert.equal(a.take(),false);a.reopen();assert.ok(a.take());
+});
+test('Studio bench has five unique physical components and armor absorbs only available protection',()=>{
+ assert.equal(new Set(Object.values(studio.partLabels)).size,5);
+ assert.deepEqual(studio.absorbArmor(100,45),{armor:73,damage:18});
+ assert.deepEqual(studio.absorbArmor(10,45),{armor:0,damage:35});
+ assert.deepEqual(studio.absorbArmor(0,45),{armor:0,damage:45});
+ const s=read('maps/studio.html');assert.ok(s.includes('Fabriquer le gilet renforcé'));assert.ok(s.includes("buy('Réparer le gilet',750"));assert.ok(s.includes("L.absorbArmor(P.armor,easy?28:45)"));
+});
+test('Studio clearance field routes around rotated caravans, honors gates and finds recovery positions',()=>{
+ const F=require('../assets/studio-navigation'),L={W:12,D:10,DOORS:{A:750},height:()=>0,tile(x,z){return x<1||z<1||x>=11||z>=9?'#':x===6?'A':'.'}};
+ const ob=[[4,5,1.9,.65,0,2,Math.PI/4],[8,5,1.7,.73,0,2,-Math.PI/4]];
+ assert.ok(F.obstacleDepth(ob,5,4,.22,0)>.1);assert.equal(F.obstacleDepth(ob,5,6.6,.22,0),0);
+ const nav=F.create(L,ob);nav.update({x:9,z:5},{A:false});assert.equal(nav.reachable(nav.node(2,5,0)),false);
+ nav.update({x:9,z:5},{A:true});let n=nav.node(2,5,0),cost=nav.cost(n);assert.ok(cost>7);
+ for(let i=0;i<100&&nav.cost(n)>0;i++){const k=nav.next(n);assert.ok(k);assert.ok(nav.cost(k)<nav.cost(n));assert.equal(F.obstacleDepth(ob,k.x,k.z,.22,0),0);n=k}
+ assert.equal(nav.cost(n),0);const safe=nav.rescue(4,5,0,()=>true);assert.ok(safe&&nav.reachable(safe));assert.equal(F.obstacleDepth(ob,safe.x,safe.z,.22,0),0);
+});
+test('Studio barricade facade uses wall UV height rather than squeezed box texture',()=>{
+ const a=read('assets/studio-scenery.js');assert.ok(a.includes('facadeBand(0,Bk.bottom)'));assert.ok(a.includes('low/h,.5,low/h,.5,high/h'));assert.ok(a.includes('facadeBand(Bk.top,h)'));
 });

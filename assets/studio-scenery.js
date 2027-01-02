@@ -16,7 +16,7 @@ const ZFStudioArt=(()=>{
   const cone=(m,x,y,z,w,h,d=w,ry=0,rx=0,rz=0)=>instance(N,m,x,y,z,w,h,d,ry,rx,rz);
   function mesh(g,m,x,y,z,ry=0,rx=0,rz=0){const o=new T.Mesh(g,m);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);o.receiveShadow=true;S.add(o);return o}
   function beam(m,a,b,w=.08,d=w){const va=new T.Vector3(...a),vb=new T.Vector3(...b),v=vb.clone().sub(va);dummy.position.copy(va.add(vb).multiplyScalar(.5));dummy.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),v.clone().normalize());dummy.scale.set(w,v.length(),d);dummy.updateMatrix();const key=B.id+':'+m.id+':beam:'+Math.floor(dummy.position.x/12)+','+Math.floor(dummy.position.z/12);if(!batches.has(key))batches.set(key,{g:B,m,a:[]});batches.get(key).a.push(dummy.matrix.clone());}
-  function hit(x,z,w,d,y=H(x,z),h=1.6){OB.push([x,z,w/2,d/2,y,h]);}
+  function hit(x,z,w,d,y=H(x,z),h=1.6,yaw=0){OB.push([x,z,w/2,d/2,y,h,yaw]);}
   // The atlas is painted from seeded marks and seams; the matching relief map
   // is derived from the same surface pattern, not random uncorrelated noise.
   function surface(type,base,accent,r=.88,metal=0){
@@ -73,8 +73,15 @@ const ZFStudioArt=(()=>{
     const Bk=L.backstage,h=ceiling[id],wide=2*Bk.half,depth=Bk.end-Bk.near,mid=(Bk.end+Bk.near)/2;
     // Full-height, opaque jambs meet the interior walls, with enclosed
     // backstage floor, roof and rear wall; no view into the world void.
-    box(m,X,Y+Bk.bottom/2,Z,1.04,Bk.bottom,1.02,ry);
-    box(m,X,Y+(h+Bk.top)/2,Z,1.04,h-Bk.top,1.02,ry);
+    box(m,X,Y+Bk.bottom/2,Z,1.04,Bk.bottom,.94,ry);
+    box(m,X,Y+(h+Bk.top)/2,Z,1.04,h-Bk.top,.94,ry);
+    const faceX=X-dx*.501,faceZ=Z-dz*.501,a=[faceX+dz*.5,faceZ-dx*.5],b=[faceX-dz*.5,faceZ+dx*.5];
+    // Match the wall atlas' vertical UV interval instead of shrinking the
+    // entire wall texture into the sill (which repeated the baseboards).
+    const facadeBand=(low,high)=>quad(m,[[a[0],Y+low,a[1]],[b[0],Y+low,b[1]],[b[0],Y+high,b[1]],[a[0],Y+high,a[1]]],[0,low/h,.5,low/h,.5,high/h,0,high/h]);
+    facadeBand(0,Bk.bottom);facadeBand(Bk.top,h);
+    box(id==='scifi'?iron:dark,faceX-dx*.012,Y+.045,faceZ-dz*.012,1.02,.09,.09,ry);
+    box(id==='scifi'?glow('#61bacb'):id==='lobby'?brass:dark,faceX-dx*.012,Y+h-.12,faceZ-dz*.012,1.02,.07,.095,ry);
     for(const d of[-1,1]){
      box(wood,X+dz*d*.55,Y+h/2,Z-dx*d*.55,.14,h,1.04,ry);
      box(stone,X+dx*mid+dz*d*.56,Y+h/2,Z+dz*mid-dx*d*.56,.14,h,depth+.12,ry);
@@ -105,7 +112,7 @@ const ZFStudioArt=(()=>{
     q(wood,0,h/2,0,w,h,d);q(dark,0,h+.05,0,w+.3,.15,d+.2);q(wood,0,h+.48,-d*.28,w+.15,.92,.16);q(brass,0,.12,d*.55,w+.32,.16,.24);q(wood,0,.45,d*.55,w+.24,.12,.8);q(wood,0,2.45,d*.6,w+.6,.18,.90);
     for(let i=-1;i<=1;i++){q(dark,i*w/3,1.28,d/2+.03,.61,1.8,.10);q(wood,i*w/3,1.28,d/2+.1,.51,1.7,.06);q(dark,i*w/3,2.98,d/2+.06,.60,.63,.08);q(ivory,i*w/3,2.98,d/2+.1,.05,.62,.03);q(ivory,i*w/3,2.98,d/2+.1,.60,.05,.03)}
     for(let i of[-1,1]){q(wood,i*(w/2-.2),1.25,d*.85,.15,2.45,.15);q(dark,i*(w/2-.2),.12,d*.85,.24,.25,.24)}
-    const [X,Z]=at(0,d/2+.15);sign(name,X,Y+h+.52,Z,w*.74,.43,'#5e3b24',ry);hit(x,z,Math.abs(co)*w+Math.abs(si)*d,Math.abs(si)*w+Math.abs(co)*d,Y,h+.95);shadow(x,z,w+1,d+1);
+    const [X,Z]=at(0,d/2+.15);sign(name,X,Y+h+.52,Z,w*.74,.43,'#5e3b24',ry);hit(x,z,w,d,Y,h+.95,ry);shadow(x,z,w+1,d+1);
   }
   facade(7.5,20,3.7,1.65,Math.PI/2,'SALOON');facade(11,15.9,3.8,1.5,0,'HÔTEL');facade(8.7,28.5,3.3,1.6,1.0,'GENERAL STORE');facade(18.6,27.8,3,1.4,-1.2,'SHÉRIF');
   const wx=16.8,wz=17.4,wy=H(wx,wz);for(const a of[-.65,.65])for(const b of[-.65,.65]){beam(wood,[wx+a*1.35,wy,wz+b*1.35],[wx+a,wy+3.1,wz+b],.13);beam(wood,[wx+a*1.35,wy+.2,wz+b*1.35],[wx-a,wy+2.85,wz+b],.09)}
@@ -129,7 +136,7 @@ const ZFStudioArt=(()=>{
   function caravan(x,z,ry){const y=H(x,z),co=Math.cos(ry),si=Math.sin(ry),at=(a,b)=>[x+a*co+b*si,z-a*si+b*co],q=(m,a,h,b,w,H,d)=>{let [X,Z]=at(a,b);box(m,X,y+h,Z,w,H,d,ry)};q(ivory,0,1.05,0,3.5,1.66,1.45);q(steel,0,.35,0,3.53,.22,1.48);q(solid('#b76b48'),0,.83,.74,3.44,.15,.04);let [X,Z]=at(0,0);ball(ivory,X,y+1.86,Z,3.63,.48,1.52,ry);
     for(const a of[-.93,.75]){q(black,a,1.34,.735,.78,.56,.06);q(glass,a,1.34,.77,.69,.46,.03);q(brass,a,1.34,.79,.035,.46,.025)}
     q(wood,1.28,1.05,.745,.48,1.42,.05);q(iron,1.28,.19,.95,.68,.10,.5);for(let d of[-1,1]){let [X,Z]=at(.8,d*.70);cyl(dark,X,y+.31,Z,.67,.23,.67,ry,Math.PI/2);ball(iron,X,y+.31,Z+d*.12,.29,.29,.06)}
-    hit(x,z,Math.abs(co)*3.54+Math.abs(si)*1.5,Math.abs(si)*3.54+Math.abs(co)*1.5,y,2.1);shadow(x,z,4.0,2.1);
+    hit(x,z,3.54,1.50,y,2.1,ry);shadow(x,z,4.0,2.1);
   }
   caravan(29.4,19.2,.72);caravan(39.1,19.3,-.74);caravan(29.1,26.8,-.66);caravan(39.0,26.6,.68);
   function cameraAt(x,z,ry=0){const y=H(x,z);const m=iron;box(m,x,y+.12,z,.68,.18,.51,ry);for(let a of[-1,1])for(let b of[-1,1])cyl(dark,x+a*.23,y+.08,z+b*.15,.18,.12);cyl(m,x,y+.61,z,.12,.98);box(m,x,y+1.12,z,.45,.43,.6,ry);for(const d of[-.18,.18]){cyl(black,x+d,y+1.45,z,.42,.12,.42,ry,Math.PI/2);cyl(brass,x+d,y+1.45,z+.07,.15,.12,.15,ry,Math.PI/2)}ball(glass,x,y+1.14,z+.36,.26,.25,.12,ry);hit(x,z,.68,.60,y,1.7)}
@@ -200,16 +207,20 @@ const ZFStudioArt=(()=>{
   for(let i=0;i<4;i++){const o=new T.Mesh(Torus,glow('#70e9f2'));o.scale.set(.35,.35,.35);o.rotation.x=Math.PI/2;o.position.y=i*.065;coil.add(o)}coil.visible=false;
   sign('ARCHIVES SECRÈTES',12,2.3,45.55,2.7,.43,'#263b42',Math.PI);hit(rx,rz,.94,.58,0,.8);
   for(const [x,z,k]of L.items.filter(i=>i[2].startsWith('archive_'))){
-   const [a,b]=L.wallDir(x,z),X=x+.5+a*.28,Z=z+.5+b*.28,ry=Math.atan2(-a,-b),clue=k==='archive_clue';
-   box(iron,X,.63,Z,.75,1.26,.34,ry);box(steel,X,1.29,Z,.84,.13,.40,ry);
-   const screen=new T.Mesh(B,new T.MeshBasicMaterial({color:'#bb5536'}));screen.position.set(X-a*.19,.97,Z-b*.19);screen.scale.set(.48,.24,.055);screen.rotation.y=ry;S.add(screen);archiveLamps[k]=screen;
-   sign(clue?'FICHE DE MONTAGE':L.archiveLabels[k],X-a*.205,1.47,Z-b*.205,.92,.21,'#263b42',ry).material.side=T.FrontSide;
+   const [a,b]=L.wallDir(x,z),X=x+.5+a*.28,Z=z+.5+b*.28,Y=H(X,Z),ry=Math.atan2(-a,-b),clue=k==='archive_clue';
+   box(iron,X,Y+.63,Z,.75,1.26,.34,ry);box(steel,X,Y+1.29,Z,.84,.13,.40,ry);
+   const screen=new T.Mesh(B,new T.MeshBasicMaterial({color:'#bb5536'}));screen.position.set(X-a*.19,Y+.97,Z-b*.19);screen.scale.set(.48,.24,.055);screen.rotation.y=ry;S.add(screen);archiveLamps[k]=screen;
+   sign(clue?'FICHE DE MONTAGE':L.archiveLabels[k],X-a*.205,Y+1.47,Z-b*.205,.92,.21,'#263b42',ry).material.side=T.FrontSide;
    // Reels, numbered canisters and a small physical button.
-   for(const v of[-.19,.19])cyl(brass,X+b*v-a*.22,1.13,Z-a*v-b*.22,.15,.065,.15,ry,Math.PI/2);
-   box(dark,X-a*.20,.65,Z-b*.20,.56,.11,.08,ry);
-   hit(X,Z,a?.17:.38,a?.38:.17,0,1.33);
+   for(const v of[-.19,.19])cyl(brass,X+b*v-a*.22,Y+1.13,Z-a*v-b*.22,.15,.065,.15,ry,Math.PI/2);
+   box(dark,X-a*.20,Y+.65,Z-b*.20,.56,.11,.08,ry);
+   hit(X,Z,a?.17:.38,a?.38:.17,Y,1.33);
   }
-  function updateArchive(a){if(!a)return;for(const [k,lamp]of Object.entries(archiveLamps)){const active=k==='archive_clue'?a.clue:a.order.slice(0,a.progress).includes(k);lamp.material.color.set(active?'#55e6b5':'#bb5536')}lid.rotation.x=a.searched?1.42:0;coil.visible=a.searched&&!a.claimed;}
+  let teslaPreview=null,previewRequested=false;
+  function updateArchive(a){if(!a)return;
+   if(a.searched&&!a.claimed&&!previewRequested&&typeof ZFWeapons!=='undefined'&&ZFWeapons.catalog.tesla){previewRequested=true;
+    ZFWeapons.request('tesla').then(ok=>{if(!ok)return;const g=new T.Group();g.position.set(rx,.82,rz);g.rotation.y=Math.PI/2;if(ZFWeapons.mount('tesla',g)){g.rotation.y=-Math.PI/2;g.scale.setScalar(.85);S.add(g);teslaPreview=g;g.visible=coil.visible;coil.visible=false;}});}
+for(const [k,lamp]of Object.entries(archiveLamps)){const active=k==='archive_clue'?a.clue:a.order.slice(0,a.progress).includes(k);lamp.material.color.set(active?'#55e6b5':'#bb5536')}lid.rotation.x=a.searched?1.42:0;coil.visible=a.searched&&!a.claimed&&!teslaPreview;if(teslaPreview)teslaPreview.visible=a.searched&&!a.claimed;}
   // Real trusses crossing the studio yard, visible from every plateau.
   for(const [x,z]of [[26,16],[42,16],[26,30],[42,30]]){for(const a of[-.19,.19])for(const b of[-.19,.19])beam(iron,[x+a,0,z+b],[x+a,6.2,z+b],.075);for(let y=0;y<6;y+=.65){beam(iron,[x-.19,y,z-.19],[x+.19,y+.65,z-.19],.04);beam(iron,[x-.19,y,z+.19],[x+.19,y+.65,z+.19],.04)}}
   for(const z of[16,30]){for(const y of[5.85,6.2])beam(iron,[26,y,z],[42,y,z],.09);for(let x=26;x<42;x+=.8){beam(iron,[x,5.85,z],[x+.8,6.2,z],.045);beam(iron,[x,6.2,z],[x+.8,5.85,z],.045)}}

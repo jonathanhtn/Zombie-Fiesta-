@@ -11,7 +11,8 @@ const ZFView=(()=>{
   frelon:{factor:1.27,hip:.20,low:.155,back:.22,right:[-.38,-.22,.14],left:[.20,-.18,-.14],port:[.57,.10,-.14],mode:'hive',lift:.13},
   eventail:{factor:1.23,hip:.21,low:.155,back:.23,right:[-.34,-.16,.11],left:[.08,-.14,-.10],port:[-.30,-.10,-.08],mode:'cell',lift:.10},
   laser:{factor:1.30,hip:.19,low:.15,back:.23,right:[-.43,-.23,.09],left:[.13,-.17,-.10],port:[-.57,-.09,-.10],mode:'battery',lift:.08},
-  cowboy:{factor:1.25,hip:.12,low:.18,back:.23,right:[-.39,-.23,.10],left:[.11,-.15,-.12],port:[.43,.20,-.05],mode:'gnome',lift:.16}
+  cowboy:{factor:1.25,hip:.12,low:.18,back:.23,right:[-.39,-.23,.10],left:[.11,-.15,-.12],port:[.43,.20,-.05],mode:'gnome',lift:.16},
+  tesla:{factor:1.24,hip:.21,low:.16,back:.23,right:[-.52,-.30,.10],left:[.18,-.21,-.14],port:[-.2,-.12,-.1],mode:'battery',lift:.10}
  });
  const clamp=x=>Math.max(0,Math.min(1,x)),smooth=x=>{x=clamp(x);return x*x*(3-2*x)};
  const mix=(a,b,t)=>a.map((v,i)=>v+(b[i]-v)*t);
