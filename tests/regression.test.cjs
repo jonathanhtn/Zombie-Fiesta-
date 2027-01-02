@@ -463,13 +463,13 @@ test('Studio coffee shortcut joins the sets independently and preserves alternat
   return seen;
  }
  const direct=go([13,23],['F','G'],['lobby','court','cemetery','edit','secret']);
- assert.ok(direct.has('34,32'));assert.ok(direct.has('55,23'));
+ assert.ok(direct.has('34,-7'));assert.ok(direct.has('55,23'));
  assert.ok(go([55,23],['C','D'],['cafe','service','cemetery','lobby','edit','secret']).has('13,23'));
  assert.ok(!go([13,23],['F'],['lobby','court','cemetery','edit','secret']).has('55,23'));
  assert.ok(!go([34,3],[]).has('13,23'));assert.ok(!go([34,3],[]).has('55,23'));
  assert.equal(studio.DOORS.F,750);assert.equal(studio.DOORS.G,750);
- assert.equal(studio.name(34,32.7),'SALLE DE PAUSE CAFÉ');
- assert.equal(studio.name(26,31),'COULOIR DES STUDIOS');
+ assert.equal(studio.name(34,-7),'SALLE DE PAUSE CAFÉ');
+ assert.equal(studio.name(26,-7),'COULOIR DES STUDIOS');
 });
 test('Studio coffee scenery and minimap include the new area without changing the combat rules',()=>{
  const art=read('assets/studio-scenery.js'),game=read('maps/studio.html');
@@ -477,7 +477,7 @@ test('Studio coffee scenery and minimap include the new area without changing th
  assert.ok(art.includes("['lobby','scifi','edit','secret','cafe','service']"));
  assert.ok(art.includes('hit(cx,cz,2.16,.72,0,1.48)'));
  assert.ok(game.includes("cafe:'#e9be6d99',service:'#c2d7b077'"));
- assert.ok(game.includes('studio-layout.js?v=3.0.3'));
+ assert.ok(game.includes('studio-layout.js?v=3.0.4'));
 });
 
 test('Studio puzzle requires the lobby clue and actions in three different rooms',()=>{
@@ -505,4 +505,22 @@ test('Studio clearance field routes around rotated caravans, honors gates and fi
 });
 test('Studio barricade facade uses wall UV height rather than squeezed box texture',()=>{
  const a=read('assets/studio-scenery.js');assert.ok(a.includes('facadeBand(0,Bk.bottom)'));assert.ok(a.includes('low/h,.5,low/h,.5,high/h'));assert.ok(a.includes('facadeBand(Bk.top,h)'));
+});
+
+test('Studio north cafe has only the two independent set accesses and negative coordinates route correctly',()=>{
+ const L=studio,F=require('../assets/studio-navigation');
+ const cafe=[34,-7],west=[13,23],east=[55,23],lobby=[34,3];
+ const isolated=studioFlood(cafe);
+ for(const p of [west,east,lobby,[34,23],[34,39]])assert.equal(isolated.has(p.join()),false,p.join());
+ assert.ok(studioFlood(cafe,['F']).has(west.join()));
+ assert.ok(!studioFlood(cafe,['F']).has(east.join()));
+ assert.ok(studioFlood(cafe,['G']).has(east.join()));
+ assert.ok(!studioFlood(cafe,['G']).has(west.join()));
+ const linked=studioFlood(cafe,['F','G']);assert.ok(linked.has(west.join())&&linked.has(east.join()));assert.ok(!linked.has(lobby.join()));
+ assert.equal(L.doorAxis.F,'z');assert.equal(L.doorAxis.G,'z');
+ assert.notEqual(L.zone(34,32.7),'cafe');assert.ok(L.Z0< -7&&L.tile(34,-7)==='.');
+ const n=F.create(L,[]);n.update({x:34,z:-7},{F:true,G:true});
+ for(const [x,z] of [[13,23],[55,23],[34,-7],[7,7],[62,7]]){const p=n.node(x,z,L.height(x,z));assert.ok(n.reachable(p));assert.ok(Math.hypot(p.x-x,p.z-z)<.6)}
+ assert.ok(!n.reachable(n.node(34,3,L.height(34,3))));
+ n.update({x:34,z:-7},{F:false,G:false});assert.ok(!n.reachable(n.node(13,23,L.height(13,23))));assert.ok(n.reachable(n.node(34,-7,0)));
 });

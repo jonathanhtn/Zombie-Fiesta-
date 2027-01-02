@@ -1,7 +1,7 @@
 /* Studio Alpha: original plan, shared geometry / gameplay coordinates in metres.
    All collision, flow fields, floor art and door positions use this grid. */
 const ZFStudioLayout=(()=>{
- const W=68,D=49,rooms=[
+ const W=68,Z0=-12,Z1=49,D=Z1-Z0,rooms=[
   {id:'lobby',x:34,z:8,rx:7.6,rz:6.4,name:'ENTRÉE & BILLETTERIE'},
   {id:'western',x:13,z:23,rx:9.2,rz:10.1,name:'DUEL AU SOLEIL'},
   {id:'scifi',x:55,z:23,rx:9.7,rz:10.2,name:'STATION ZÉRO'},
@@ -9,7 +9,7 @@ const ZFStudioLayout=(()=>{
   {id:'cemetery',x:34,z:39,rx:9.0,rz:7.3,name:'CIMETIÈRE DE DÉCOR'},
   {id:'edit',x:46,z:39,rx:5.3,rz:5.5,name:'SALLE DE MONTAGE'},
   {id:'secret',x:12,z:42,rx:4.7,rz:3.7,name:'SOUS-SOL SECRET'},
-  {id:'cafe',x:34,z:32.7,rx:5.1,rz:2.8,name:'SALLE DE PAUSE CAFÉ'}
+  {id:'cafe',x:34,z:-7,rx:5.1,rz:2.8,name:'SALLE DE PAUSE CAFÉ'}
  ];
  const paths=[
   ['lobby',[[27,8],[23,8],[20,10],[16,13],[13,15]],1.65],
@@ -20,27 +20,33 @@ const ZFStudioLayout=(()=>{
   ['court',[[34,30],[34,34]],1.8],
   ['cemetery',[[18,30],[21,33],[25,37],[28,39]],1.65],
   ['edit',[[40,39],[46,39]],1.65],
-  ['service',[[18,28.5],[21,29],[24,29.8],[28,32.5],[31,32.7]],1.6],
-  ['service',[[37,32.7],[41,32.5],[45,30.5],[49,29.4],[52,28.5]],1.6]
+  ['service',[[8,17],[7,12],[7,7],[10,1],[17,-4],[24,-7],[30,-7]],1.6],
+  ['service',[[38,-7],[45,-7],[52,-4],[59,1],[62,7],[62,12],[60,17]],1.6]
  ];
  const seg=(x,z,a,b)=>{const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-a[0]-t*dx,z-a[1]-t*dz)};
  function zone(x,z){const cafe=rooms[rooms.length-1];if(((x-cafe.x)/cafe.rx)**2+((z-cafe.z)/cafe.rz)**2<=1)return cafe.id;
   for(const r of rooms)if(((x-r.x)/r.rx)**2+((z-r.z)/r.rz)**2<=1)return r.id;
   for(const[id,p,w]of paths)for(let i=1;i<p.length;i++)if(seg(x,z,p[i-1],p[i])<=w)return id;return null;}
- const A=Array.from({length:D},(_,z)=>Array.from({length:W},(_,x)=>zone(x+.5,z+.5)));
+ const A=Array.from({length:D},(_,z)=>Array.from({length:W},(_,x)=>zone(x+.5,z+Z0+.5)));
  const grid=A.map((row,z)=>row.map((id,x)=>id?'.':[-1,0,1].some(a=>[-1,0,1].some(b=>A[z+a]?.[x+b]))?'#':'X'));
- const DOORS={A:750,B:750,C:1000,D:1000,E:750,F:750,G:750}; // E controls the western shortcut, to preserve purchased access.
+ const DOORS={A:750,B:750,C:1000,D:1000,E:750,F:750,G:750},doorAxis={A:'x',B:'x',C:'x',D:'x',E:'x',F:'z',G:'z'}; // E controls the western shortcut, to preserve purchased access.
  // Door cross sections are the full walkable corridor width.
- for(const [letter,x,z,orientation,radius=4] of [['A',24,8,'x'],['B',43,8,'x'],['C',23,23,'x'],['D',44,23,'x'],['E',22,34,'x',2],['F',23,30,'x',2],['G',46,30,'x',3]]){
-  for(let i=-radius;i<=radius;i++){const X=orientation==='x'?x:x+i,Z=orientation==='x'?z+i:z;if(grid[Z]?.[X]==='.')grid[Z][X]=letter;}
+ for(const [letter,x,z,orientation,radius=4] of [['A',24,8,'x'],['B',43,8,'x'],['C',23,23,'x'],['D',44,23,'x'],['E',22,34,'x',2],['F',7,11,'z',3],['G',62,11,'z',3]]){
+  for(let i=-radius;i<=radius;i++){const X=orientation==='x'?x:x+i,Z=orientation==='x'?z+i:z;if(grid[Z-Z0]?.[X]==='.')grid[Z-Z0][X]=letter;}
  }
  const dirs=[[1,0],[-1,0],[0,1],[0,-1]],windows=[];
- function windowNear(x,z,dx,dz){let best=null,score=Infinity;for(let Z=1;Z<D-1;Z++)for(let X=1;X<W-1;X++){if(grid[Z][X]!=='#'||grid[Z+dz]?.[X+dx]!=='X'||grid[Z-dz]?.[X-dx]!=='.')continue;if(windows.some(w=>Math.hypot(w.x-X,w.z-Z)<3))continue;const q=Math.hypot(X-x,Z-z);if(q<score){score=q;best={x:X,z:Z,dx,dz}}}if(best){grid[best.z][best.x]='W';windows.push(best);}}
+ const raw=(x,z)=>grid[z-Z0]?.[x]||'X';
+ function windowNear(x,z,dx,dz){let best=null,score=Infinity;for(let Z=Z0+1;Z<Z1-1;Z++)for(let X=1;X<W-1;X++){
+  if(raw(X,Z)!=='#'||raw(X+dx,Z+dz)!=='X'||raw(X+dx*2,Z+dz*2)!=='X'||raw(X-dx,Z-dz)!=='.')continue;
+  const id=zone(X+.5-dx,Z+.5-dz);if(id==='service'||id==='cafe'||id==='secret')continue;
+  if(windows.some(w=>Math.hypot(w.x-X,w.z-Z)<3))continue;const q=Math.hypot(X-x,Z-z);if(q<score){score=q;best={x:X,z:Z,dx,dz}}}
+  if(best){grid[best.z-Z0][best.x]='W';windows.push(best);}}
+
  for(const v of [[29,3,0,-1],[38,3,0,-1],[25,5,0,-1],[42,5,0,-1],[6,19,-1,0],[8,30,0,1],[13,12,0,-1],[62,19,1,0],[60,30,0,1],[55,12,0,-1],[26,26,-1,0],[40,29,0,1],[30,45,0,1],[37,45,0,1],[49,40,1,0]])windowNear(...v);
  const M=grid.map(r=>r.join(''));
- const tile=(x,z)=>M[z]?.[x]||'X';
+ const tile=(x,z)=>M[z-Z0]?.[x]||'X';
  const wallDir=(x,z)=>dirs.find(([a,b])=>tile(x+a,z+b)==='#'&&tile(x-a,z-b)==='.')||dirs.find(([a,b])=>tile(x+a,z+b)==='#')||[0,-1];
- function fixtureNear(x,z,id){let best=null,d=Infinity;for(let Z=1;Z<D-1;Z++)for(let X=1;X<W-1;X++){if(tile(X,Z)!=='.'||zone(X+.5,Z+.5)!==id||!dirs.some(([a,b])=>tile(X+a,Z+b)==='#'&&tile(X-a,Z-b)==='.'))continue;if(items.some(i=>Math.hypot(i[0]-X,i[1]-Z)<2))continue;const n=Math.hypot(x-X,z-Z);if(n<d){d=n;best=[X,Z]}}return best}
+ function fixtureNear(x,z,id){let best=null,d=Infinity;for(let Z=Z0+1;Z<Z1-1;Z++)for(let X=1;X<W-1;X++){if(tile(X,Z)!=='.'||zone(X+.5,Z+.5)!==id||!dirs.some(([a,b])=>tile(X+a,Z+b)==='#'&&tile(X-a,Z-b)==='.'))continue;if(items.some(i=>Math.hypot(i[0]-X,i[1]-Z)<2))continue;const n=Math.hypot(x-X,z-Z);if(n<d){d=n;best=[X,Z]}}return best}
  const items=[];
  for(const [x,z,id,k,c]of [
   [39,5,'lobby','revive',1500],[29,10,'lobby','smg',1000],
@@ -92,6 +98,6 @@ const ZFStudioLayout=(()=>{
    defer(){if(searched&&!claimed)deferred=true},reopen(){deferred=false},
    get progress(){return progress},get clue(){return clue},get unlocked(){return progress===order.length},get searched(){return searched},get claimed(){return claimed},get deferred(){return deferred}};
  }
- return {W,D,rooms,paths,M,DOORS,windows,items,zone,tile,wallDir,height,name,spawn,trapSpecs,backstage,windowLocal,traceShot,archiveLabels,archiveLocations,partLabels,absorbArmor,createArchive};
+ return {W,D,Z0,Z1,rooms,paths,M,DOORS,doorAxis,windows,items,zone,tile,wallDir,height,name,spawn,trapSpecs,backstage,windowLocal,traceShot,archiveLabels,archiveLocations,partLabels,absorbArmor,createArchive};
 })();
 if(typeof module!=='undefined')module.exports=ZFStudioLayout;

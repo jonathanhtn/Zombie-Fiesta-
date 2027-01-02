@@ -16,11 +16,11 @@ const ZFStudioNav=(()=>{
   return depth;
  }
  function create(L,ob){
-  const W=L.W/CELL,D=L.D/CELL,count=W*D,flags=new Int16Array(count).fill(-1),heights=new Float32Array(count),edges=new Int32Array(count*4).fill(-1);
+  const Z0=L.Z0||0,W=L.W/CELL,D=L.D/CELL,count=W*D,flags=new Int16Array(count).fill(-1),heights=new Float32Array(count),edges=new Int32Array(count*4).fill(-1);
   const gates=Object.keys(L.DOORS),gateMask=Object.fromEntries(gates.map((k,i)=>[k,1<<i]));
-  const pos=i=>({x:(i%W+.5)*CELL,z:(Math.floor(i/W)+.5)*CELL,y:heights[i],key:i});
+  const pos=i=>({x:(i%W+.5)*CELL,z:Z0+(Math.floor(i/W)+.5)*CELL,y:heights[i],key:i});
   for(let z=0;z<D;z++)for(let x=0;x<W;x++){
-   const k=z*W+x,X=(x+.5)*CELL,Z=(z+.5)*CELL,y=L.height(X,Z);heights[k]=y;
+   const k=z*W+x,X=(x+.5)*CELL,Z=Z0+(z+.5)*CELL,y=L.height(X,Z);heights[k]=y;
    let mask=0,bad=false;
    for(const a of[-R,R])for(const b of[-R,R]){const t=L.tile(Math.floor(X+a),Math.floor(Z+b));if(t!=='.'&&!gateMask[t])bad=true;else mask|=gateMask[t]||0;}
    if(!bad&&obstacleDepth(ob,X,Z,R,y)<.0001)flags[k]=mask;
@@ -38,12 +38,12 @@ const ZFStudioNav=(()=>{
   let field=new Int32Array(count).fill(-1),root=-1,mask=-1,revision=0;
   const allowed=(i,m)=>i>=0&&i<count&&flags[i]>=0&&(flags[i]&~m)===0;
   function nearest(x,z,y,m,reachable=false){
-   const X=Math.floor(x/CELL),Z=Math.floor(z/CELL);let best=-1,bd=Infinity;
+   const X=Math.floor(x/CELL),Z=Math.floor((z-Z0)/CELL);let best=-1,bd=Infinity;
    for(let n=0;n<=5;n++){
     for(let b=-n;b<=n;b++)for(let a=-n;a<=n;a++){
      if(n&&Math.abs(a)!==n&&Math.abs(b)!==n)continue;
      const xx=X+a,zz=Z+b,i=zz*W+xx;if(xx<0||zz<0||xx>=W||zz>=D||!allowed(i,m)||reachable&&field[i]<0||Math.abs(heights[i]-y)>.45)continue;
-     const d=((xx+.5)*CELL-x)**2+((zz+.5)*CELL-z)**2;if(d<bd){bd=d;best=i}
+     const d=((xx+.5)*CELL-x)**2+(Z0+(zz+.5)*CELL-z)**2;if(d<bd){bd=d;best=i}
     }
     if(best>=0&&(n+.1)*CELL>Math.sqrt(bd)+CELL)break;
    }
@@ -64,7 +64,7 @@ const ZFStudioNav=(()=>{
   // Emergency positions are clearance-tested, reachable and nearby. The
   // caller must also prove that both ends are hidden from the player.
   function rescue(x,z,y,accept,min=.6,max=3){let best=null,score=Infinity;
-   const X=Math.floor(x/CELL),Z=Math.floor(z/CELL);
+   const X=Math.floor(x/CELL),Z=Math.floor((z-Z0)/CELL);
    const span=Math.ceil(max/CELL);
    for(let b=-span;b<=span;b++)for(let a=-span;a<=span;a++){
     const xx=X+a,zz=Z+b,i=zz*W+xx;if(xx<0||zz<0||xx>=W||zz>=D||field[i]<0||Math.abs(heights[i]-y)>.45)continue;

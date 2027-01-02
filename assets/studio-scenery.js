@@ -43,7 +43,7 @@ const ZFStudioArt=(()=>{
   function wall(a,b,baseA,baseB,h,m){const d=Math.hypot(b[0]-a[0],b[1]-a[1]);for(const f of [0])quad(m,[[a[0],baseA+f,a[1]],[b[0],baseB+f,b[1]],[b[0],baseB+h,b[1]],[a[0],baseA+h,a[1]]],[0,0,d/2,0,d/2,1,0,1]);}
   // Continuous, tessellated floor geometry with actual terrain elevation.
   // Boundary joints use diagonally bevelled wall ends rather than voxel cubes.
-  for(let z=0;z<L.D;z++)for(let x=0;x<L.W;x++){const c=L.tile(x,z);if(!walk(c))continue;const id=L.zone(x+.5,z+.5)||L.zone(x+.5,z-.5)||'court',m=floorM[id],pts=[[x,z],[x,z+1],[x+1,z+1],[x+1,z]];
+  for(let z=L.Z0;z<L.Z1;z++)for(let x=0;x<L.W;x++){const c=L.tile(x,z);if(!walk(c))continue;const id=L.zone(x+.5,z+.5)||L.zone(x+.5,z-.5)||'court',m=floorM[id],pts=[[x,z],[x,z+1],[x+1,z+1],[x+1,z]];
    quad(m,pts.map(([a,b])=>[a,H(a,b)-.015,b]),pts.flatMap(([a,b])=>uvFloor(a,b)));
    if(c==='W')continue;
    for(const [dx,dz] of [[1,0],[-1,0],[0,1],[0,-1]]){const n=L.tile(x+dx,z+dz);if(walk(n))continue;
@@ -64,10 +64,10 @@ const ZFStudioArt=(()=>{
   function wallPiece(e,a,b){const ya=H(...a),yb=H(...b);wall(a,b,ya,yb,e.h,e.ma);let X=(a[0]+b[0])/2,Z=(a[1]+b[1])/2,Y=(ya+yb)/2,len=Math.hypot(b[0]-a[0],b[1]-a[1]),ry=-Math.atan2(b[1]-a[1],b[0]-a[0]);box(e.id==='scifi'?iron:dark,X,Y+.045,Z,len+.015,.09,.09,ry);box(e.id==='scifi'?glow('#61bacb'):e.id==='lobby'?brass:dark,X,Y+e.h-.12,Z,len+.015,.07,.095,ry)}
   for(const e of edges){const prev=edgeEnd.get(e.a.join(',')),next=edgeStart.get(e.b.join(',')),start=corner(prev,e)?mix(e.a,e.b,.22):e.a,end=corner(e,next)?mix(e.b,e.a,.22):e.b;wallPiece(e,start,end);if(corner(e,next)){let point=end;const q=mix(next.a,next.b,.22);for(let i=1;i<=3;i++){const t=i/3,p=mix(mix(end,e.b,t),mix(e.b,q,t),t);wallPiece(e,point,p);point=p}}}
   // Door assemblies and window frames share real collision tiles.
-  for(let z=0;z<L.D;z++)for(let x=0;x<L.W;x++){const c=L.tile(x,z);if(L.DOORS[c]){const X=x+.5,Z=z+.5,Y=H(X,Z),g=new T.Group();g.position.set(X,Y,Z);S.add(g);doorM[c]??=[];doorM[c].push(g);
+  for(let z=L.Z0;z<L.Z1;z++)for(let x=0;x<L.W;x++){const c=L.tile(x,z);if(L.DOORS[c]){const X=x+.5,Z=z+.5,Y=H(X,Z),g=new T.Group(),horizontal=L.doorAxis[c]==='z';g.position.set(X,Y,Z);if(horizontal)g.rotation.y=Math.PI/2;S.add(g);doorM[c]??=[];doorM[c].push(g);
     const q=(m,w,h,d,px,py,pz,rz=0)=>{const o=new T.Mesh(B,m);o.scale.set(w,h,d);o.position.set(px,py,pz);o.rotation.z=rz;o.castShadow=o.receiveShadow=true;g.add(o);};
     q(wood,.13,2.7,.98,0,1.35,0);for(let i=0;i<4;i++)q(dark,.18,.16,.98,0,.38+i*.63,0);q(brass,.20,.25,.23,0,1.2,0);
-    if(L.tile(x,z-1)!==c){const a=sign(String(L.DOORS[c])+' PTS',X-.125,Y+2.25,Z,.84,.29,'#533226',-Math.PI/2),b=sign(String(L.DOORS[c])+' PTS',X+.125,Y+2.25,Z,.84,.29,'#533226',Math.PI/2);a.material.side=b.material.side=T.FrontSide;g.attach(a);g.attach(b)}
+    if(L.tile(x-(horizontal?1:0),z-(horizontal?0:1))!==c){const a=sign(String(L.DOORS[c])+' PTS',X-(horizontal?0:.125),Y+2.25,Z+(horizontal?.125:0),.84,.29,'#533226',horizontal?0:-Math.PI/2),b=sign(String(L.DOORS[c])+' PTS',X+(horizontal?0:.125),Y+2.25,Z-(horizontal?.125:0),.84,.29,'#533226',horizontal?Math.PI:Math.PI/2);a.material.side=b.material.side=T.FrontSide;g.attach(a);g.attach(b)}
    }}
   for(const w of L.windows){let {x,z,dx,dz}=w,X=x+.5,Z=z+.5,Y=H(X-dx,Z-dz),ry=dx?Math.PI/2:0,id=L.zone(X-dx,Z-dz)||'court',m=wallM[id];
     const Bk=L.backstage,h=ceiling[id],wide=2*Bk.half,depth=Bk.end-Bk.near,mid=(Bk.end+Bk.near)/2;
@@ -143,24 +143,15 @@ const ZFStudioArt=(()=>{
   cameraAt(33,18.3,.4);cameraAt(38.1,24.5,-.4);cameraAt(31.3,27.6,1);
   function lamp(x,z,y=0){const Y=H(x,z);for(let i=0;i<3;i++){let a=i*TAU/3;beam(iron,[x+Math.cos(a)*.38,Y,z+Math.sin(a)*.38],[x,Y+.67,z],.055)}cyl(iron,x,Y+1.15,z,.075,1.35);box(iron,x,Y+1.90,z,.37,.31,.38);cyl(glow('#ffe0a2'),x,Y+1.90,z-.21,.25,.07,.25,0,Math.PI/2);hit(x,z,.39,.39,Y,2);}
   lamp(27.5,22);lamp(40.9,22);lamp(33,28);
-  // The coffee break room is a four-way junction, not a dead end or a safe zone.
-  // Its two side corridors remain at least 3m wide before fixtures.
+  // Independent northern backstage corridor, with a two-exit coffee room.
   const teal=solid('#416d67',.68),redSeat=solid('#8d443a',.82),cream=solid('#e0cba5',.62),coffee=solid('#493025',.65);
-  // Overhead portals distinguish the room from the courtyard/cemetery openings.
-  for(const z of[30.5,34.9]){
-   box(wood,34,2.96,z,6.35,.24,.28);
-   for(const x of[30.92,37.08]){if(L.tile(Math.floor(x),Math.floor(z))!=='.')continue;box(wood,x,1.42,z,.17,2.84,.20);hit(x,z,.17,.20,0,2.84)}
+  const cz0=-7;
+  for(const [x,ry]of[[29.7,-Math.PI/2],[38.3,Math.PI/2]]){
+   box(wood,x,2.95,cz0,.24,.24,2.8);
+   sign('PAUSE CAFÉ',x+Math.sin(ry)*.14,2.81,cz0,2.13,.37,'#466b63',ry).material.side=T.FrontSide;
   }
-  for(const [x,z,ry]of[[29.7,32.55,-Math.PI/2],[38.3,32.55,Math.PI/2]]){
-   box(wood,x,2.95,z,.24,.24,2.8);
-   sign('PAUSE CAFÉ',x+Math.sin(ry)*.14,2.81,z,2.13,.37,'#466b63',ry).material.side=T.FrontSide;
-  }
-  sign('PAUSE CAFÉ',34,2.78,30.43,2.70,.35,'#466b63',Math.PI).material.side=T.FrontSide;
-  sign('COUR DES CAMÉRAS',34,2.76,30.59,2.65,.31,'#61513e',0).material.side=T.FrontSide;
-  sign('CIMETIÈRE',34,2.76,34.77,2.15,.31,'#544754',Math.PI).material.side=T.FrontSide;
-  sign('PAUSE CAFÉ',34,2.78,35.06,2.5,.35,'#466b63',0).material.side=T.FrontSide;
   // Counter, espresso machine with cups, and wall menu. All sit off the run lane.
-  const cx=31.5,cz=33.95;
+  const cx=31.5,cz=cz0+1.25;
   box(teal,cx,.48,cz,2.0,.96,.58);box(cream,cx,.99,cz,2.16,.13,.72);
   for(const x of[cx-.65,cx,cx+.65])box(wood,x,.43,cz-.304,.47,.70,.045);
   box(iron,cx-.48,1.25,cz,.68,.39,.39);box(dark,cx-.48,1.21,cz-.21,.58,.21,.045);
@@ -169,24 +160,26 @@ const ZFStudioArt=(()=>{
   hit(cx,cz,2.16,.72,0,1.48);
   box(wood,cx,1.96,cz+.32,1.75,.68,.09);
   sign('CAFÉ • THÉ • PAUSE',cx,1.96,cz+.26,1.65,.55,'#263831',Math.PI).material.side=T.FrontSide;
-  // Booth furniture near the perimeter; the central axes remain free.
   function cafeBooth(x,z){
    box(teal,x,.26,z,.85,.52,.56);box(redSeat,x,.54,z,.86,.13,.61);box(redSeat,x,.87,z-.27,.87,.61,.16);
    hit(x,z,.87,.62,0,1.22);
    const tz=z+.68; cyl(iron,x,.35,tz,.10,.7);cyl(wood,x,.75,tz,.67,.085);hit(x,tz,.67,.67,0,.81);
    cyl(cream,x+.14,.86,tz,.125,.13);cyl(coffee,x+.14,.927,tz,.095,.006);
   }
-  cafeBooth(36.8,30.95);
-  box(wood,37.0,.44,34.08,1.12,.87,.53);box(teal,37.0,.91,34.08,1.20,.10,.59);hit(37,34.08,1.2,.59,0,1.2);
-  for(const x of[36.68,36.98,37.28]){cyl(steel,x,1.08,34.08,.14,.24);cyl(cream,x,1.22,34.08,.15,.04)}
-  // Warm lamps, ventilation and directional corridor signage.
-  for(const x of[31.3,34,36.7]){cyl(iron,x,3.04,32.6,.045,.34);cone(teal,x,2.84,32.6,.48,.22,.48,0,Math.PI);cyl(glow('#ffd59b'),x,2.735,32.6,.29,.035)}
-  for(const [x,z,ry] of[[24.8,30.35,-Math.PI/2],[27.5,32.15,-Math.PI/2],[41.4,32.15,Math.PI/2],[45.0,30.45,Math.PI/2]]){
-   box(iron,x,3.06,z,.13,.10,2.2);box(glow('#d6e5bc'),x,2.99,z,.11,.07,1.58);
-   sign('PAUSE CAFÉ',x,2.72,z,1.85,.29,'#466b63',ry).material.side=T.FrontSide;
+  cafeBooth(36.8,cz0-1.75);
+  const sz=cz0+1.38;
+  box(wood,37.0,.44,sz,1.12,.87,.53);box(teal,37.0,.91,sz,1.20,.10,.59);hit(37,sz,1.2,.59,0,1.2);
+  for(const x of[36.68,36.98,37.28]){cyl(steel,x,1.08,sz,.14,.24);cyl(cream,x,1.22,sz,.15,.04)}
+  for(const x of[31.3,34,36.7]){cyl(iron,x,3.04,cz0,.045,.34);cone(teal,x,2.84,cz0,.48,.22,.48,0,Math.PI);cyl(glow('#ffd59b'),x,2.735,cz0,.29,.035)}
+  // Covered service corridors: repeated practical lighting, readable exit signs,
+  // and yellow/black protection stripes high enough to leave the run lane clear.
+  for(const [x,z,ry] of[[7,9,0],[7,5,0],[10,1,Math.PI/4],[16,-3.3,Math.PI/3],[23,-6.5,Math.PI/2],[27,-7,Math.PI/2],[41,-7,-Math.PI/2],[46,-6.5,-Math.PI/2],[52,-4,-Math.PI/3],[59,1,-Math.PI/4],[62,5,0],[62,9,0]]){
+   box(iron,x,3.06,z,.13,.10,2.2,ry);box(glow('#d6e5bc'),x,2.99,z,.11,.07,1.58,ry);
   }
-  sign('PLATEAU WESTERN',29.45,2.44,32.55,2.22,.27,'#6b4326',Math.PI/2).material.side=T.FrontSide;
-  sign('STATION ZÉRO',38.55,2.44,32.55,2.14,.27,'#315265',-Math.PI/2).material.side=T.FrontSide;
+  sign('PAUSE CAFÉ',7,2.89,12.05,2.05,.32,'#466b63',0).material.side=T.FrontSide;
+  sign('PAUSE CAFÉ',62,2.89,12.05,2.05,.32,'#466b63',0).material.side=T.FrontSide;
+  sign('PLATEAU WESTERN',29.45,2.44,cz0,2.22,.27,'#6b4326',Math.PI/2).material.side=T.FrontSide;
+  sign('STATION ZÉRO',38.55,2.44,cz0,2.14,.27,'#315265',-Math.PI/2).material.side=T.FrontSide;
   // Cemetery sets: weathered memorials, crypt, twisted leafless trees / grass.
   function tree(x,z,scale=1){const y=H(x,z);let a=[x,y,z],b=[x+.14*scale,y+1.8*scale,z-.13*scale],c=[x-.15*scale,y+2.9*scale,z+.12*scale];beam(wood,a,b,.30*scale);beam(wood,b,c,.19*scale);for(let i=0;i<6;i++){let r=i*2.39,h=y+(1.45+i*.22)*scale,A=[x,h,z],B0=[x+Math.cos(r)*.75*scale,h+.75*scale,z+Math.sin(r)*.75*scale],C0=[x+Math.cos(r)*1.25*scale,h+1.16*scale,z+Math.sin(r)*1.25*scale];beam(wood,A,B0,.13*scale);beam(wood,B0,C0,.065*scale);beam(wood,B0,[B0[0]+Math.cos(r+.8)*.45*scale,B0[1]+.45*scale,B0[2]+Math.sin(r+.8)*.45*scale],.05*scale)}hit(x,z,.40*scale,.40*scale,y,3.2*scale);shadow(x,z,1.5*scale,1.5*scale)}
   for(const [x,z,s]of [[28,36,1.2],[39,35,1],[30,43,1.25],[39,43,1.15]])tree(x,z,s);

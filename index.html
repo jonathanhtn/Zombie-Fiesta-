@@ -7,7 +7,7 @@
 <script>
 const GAMES=['maps/funfair.html','maps/studio.html','maps/carnival.html'];
 let fr;
-function load(i,v){if(!Number.isInteger(i)||!GAMES[i])return;if(fr)fr.remove();fr=document.createElement('iframe');fr.allow='fullscreen; gamepad';fr.title='Zombie Fiesta';fr.onload=()=>{const d=fr.contentDocument;if(d&&v)['df','st','q'].forEach((id,n)=>{const e=d.getElementById(id);if(e&&v[n])e.value=v[n]});fr.contentWindow.focus()};fr.src=GAMES[i]+'?v=3.0.3'+(['v1','hd','lod1','lod2'].includes(new URLSearchParams(location.search).get('pizza'))?'&pizza='+new URLSearchParams(location.search).get('pizza'):'')+(new URLSearchParams(location.search).get('arsenal')==='1'?'&arsenal=1':'');document.body.append(fr)}
+function load(i,v){if(!Number.isInteger(i)||!GAMES[i])return;if(fr)fr.remove();fr=document.createElement('iframe');fr.allow='fullscreen; gamepad';fr.title='Zombie Fiesta';fr.onload=()=>{const d=fr.contentDocument;if(d&&v)['df','st','q'].forEach((id,n)=>{const e=d.getElementById(id);if(e&&v[n])e.value=v[n]});fr.contentWindow.focus()};fr.src=GAMES[i]+'?v=3.0.4'+(['v1','hd','lod1','lod2'].includes(new URLSearchParams(location.search).get('pizza'))?'&pizza='+new URLSearchParams(location.search).get('pizza'):'')+(new URLSearchParams(location.search).get('arsenal')==='1'?'&arsenal=1':'');document.body.append(fr)}
 addEventListener('message',e=>{if(fr&&e.source===fr.contentWindow&&e.data&&Number.isInteger(e.data.map)&&GAMES[e.data.map])load(e.data.map,e.data.v)});
 load(new URLSearchParams(location.search).get('map')==='funfair'?0:new URLSearchParams(location.search).get('map')==='carnival'?2:1);
 </script></body></html>

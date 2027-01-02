@@ -2,6 +2,11 @@
 
 Branche expérimentale. La branche main reste la version publique stable.
 
+## V3.0.4 — passage indépendant des coulisses nord
+- Couloir et salle de pause déplacés au nord, longeant l'arrière de la billetterie sans y communiquer : accès entre Western et Station Zéro uniquement, avec deux portes de 750 points.
+- Ancien passage sud retiré, liaison cour/cimetière rétablie. Éclairage et fléchage déplacés ; mobilier et ambiance café conservés.
+- Origine nord étendue dans la géométrie, les collisions, la mini-carte, les portes et le champ de navigation. Les autres mécaniques de la V3.0.3 sont conservées.
+
 ## V3.0.3 — exploration, protection et navigation
 - Fiche d'indices en billetterie, trois consoles réparties entre western, science-fiction et montage ; ordre aléatoire et récompense Tesla dans les archives, sans prise obligatoire.
 - Établi : collecter cinq composants métalliques et de bricolage identifiables pour fabriquer un gilet de 100 points. Il absorbe 60 % des dégâts de mêlée tant qu'il reste de l'armure ; réparation à 750 points. Plus de Tesla à l'établi.
