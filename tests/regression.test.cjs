@@ -69,7 +69,7 @@ test('ten GLB models contain supported indexed geometry and embedded textures wi
 test('all maps load the same lazy GLB library with request guard and fallback weapon geometry',()=>{
  for(const p of ['maps/funfair.html','maps/manor.html','maps/carnival.html']){
   const c=read(p);
-  assert.ok(c.includes('../assets/weapon-models.js?v=2.1.2'));
+  assert.ok(c.includes('../assets/weapon-models.js?v=2.2.0'));
   assert.ok(c.includes('ZFWeapons.mount(w.k,gun,gun===mainGun)'));
   assert.ok(c.includes('gun.userData.ticket===ticket'));
   assert.ok(c.includes('P.guns[P.cur]===w'));
@@ -149,4 +149,37 @@ test('starter pistol is substantially smaller than all heavy weapons and retains
  assert.ok(size('pistol')<.27);assert.ok(size('pistol')/(.34*1.32)<.60);
  for(const k of Object.keys(W.catalog).filter(k=>k!=='pistol'))assert.ok(size('pistol')<size(k)*.46,k);
  assert.ok(V.specs.pistol.left[0]<0&&V.specs.pistol.right[2]>0&&V.specs.pistol.left[2]<0);
+});
+
+test('pizza courier GLB has valid independent rig inputs and all three animation clips',()=>{
+ const W=require('../assets/weapon-models.js'),Z=require('../assets/zombie-models.js');
+ const b=fs.readFileSync(path.join(__dirname,'..','assets','zombies','zombie_livreur_pizza_3d.glb'));
+ const doc=W.decode(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)),j=doc.json;
+ assert.equal(j.skins.length,1);const skin=j.skins[0],ib=W.accessor(doc,skin.inverseBindMatrices);
+ assert.equal(ib.n,16);assert.equal(ib.array.length,skin.joints.length*16);
+ assert.ok(ib.array.every(Number.isFinite));
+ assert.deepEqual(j.animations.map(a=>a.name),['Idle','Skate','Attack']);
+ let triangles=0;
+ for(const n of j.nodes)if(n.skin!==undefined)for(const p of j.meshes[n.mesh].primitives){
+   const pos=W.accessor(doc,p.attributes.POSITION),joints=W.accessor(doc,p.attributes.JOINTS_0),weights=W.accessor(doc,p.attributes.WEIGHTS_0);
+   assert.equal(joints.array.length,pos.array.length/3*4);assert.equal(joints.array.length,weights.array.length);
+   assert.ok(joints.array.every(i=>i<skin.joints.length));
+   for(let i=0;i<weights.array.length;i+=4)assert.ok(Math.abs(weights.array.slice(i,i+4).reduce((a,b)=>a+b,0)-1)<.001);
+   triangles+=W.accessor(doc,p.indices).array.length/3;
+ }
+ assert.ok(triangles<20000);assert.ok(Z.MAX<=5);
+ class Track{constructor(name,times,values,interpolation){Object.assign(this,{name,times,values,interpolation})}}
+ class Clip{constructor(name,duration,tracks){Object.assign(this,{name,duration,tracks})}}
+ global.ZFWeapons=W;
+ const clips=Z.clips(doc,{AnimationClip:Clip,QuaternionKeyframeTrack:Track,VectorKeyframeTrack:Track,InterpolateDiscrete:'STEP',InterpolateLinear:'LINEAR'});
+ delete global.ZFWeapons;
+ for(const c of clips)for(const t of c.tracks){assert.ok(t.times.length&&t.values.every(Number.isFinite));assert.equal(t.values.length/t.times.length,t.name.endsWith('quaternion')?4:3);assert.ok(t.times.every((x,i)=>i===0||x>t.times[i-1]));assert.ok(/^PizzaNode_\d+\.(position|quaternion|scale)$/.test(t.name))}
+});
+test('pizza courier chooses motion from actual movement, attacking and barricades; all maps keep fallback and cleanup',()=>{
+ const Z=require('../assets/zombie-models.js'),z={rise:1,out:false,x:0,z:0,a:0,walkSpeed:.5};
+ assert.equal(Z.state(z,3),'Skate');z.walkSpeed=0;assert.equal(Z.state(z,3),'Idle');z.a=1;assert.equal(Z.state(z,.4),'Attack');
+ Object.assign(z,{out:true,a:0,wx:0,wz:0,dx:1,dz:0,x:.65});assert.equal(Z.state(z,3),'Attack');z.rise=.5;assert.equal(Z.state(z,3),'Idle');
+ for(const p of ['maps/funfair.html','maps/manor.html','maps/carnival.html']){
+  const s=read(p);assert.ok(s.includes('zombie-models.js?v=2.2.0'));assert.ok(s.includes('ZFZombies.request()'));assert.ok(s.includes('ZFZombies.release(m)'));assert.ok(s.includes('!z.boss&&z.rise<1'));assert.ok(s.includes('if(ZFZombies.update(z,d,dt))return;'));assert.ok(s.includes('rigZombie(m);S.add(m)'));
+ }
 });

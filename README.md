@@ -2,6 +2,12 @@
 
 Branche expérimentale. La branche main reste la version publique stable.
 
+## V2.2.0 — prototype livreur de pizza
+- Modèle original GLB animé : squelette individuel, animations Idle/Skate/Attack, texture et géométrie partagées.
+- Jusqu’à cinq livreurs simultanés sur les trois cartes, zombies classiques conservés au-delà ; boss inchangés.
+- Échelle adaptée au gabarit existant, orientation +Z, pizza attachée à la main et animation distante moins fréquente.
+- En cas d’échec de chargement, les zombies classiques restent jouables.
+
 ## V2.1.3 — proportions du pistolet de départ
 - Pistolet à confettis : longueur FPS de 0,449 à 0,252 unité (-44 %) ; prises des mains rapprochées, accessoire de recharge réduit, cadrage et point de départ des tirs mis à jour.
 - Les neuf autres armes, notamment le modèle GLB de la guitare-tronçonneuse, sont inchangées. Aucun changement de statistiques ni de mécanique.

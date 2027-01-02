@@ -24,7 +24,7 @@ const ZFWeapons=(()=>{
     return {json,bin};
   }
   function accessor(doc,index){
-    const {json,bin}=doc,a=json.accessors[index],v=json.bufferViews[a.bufferView],n={SCALAR:1,VEC2:2,VEC3:3,VEC4:4}[a.type],C={5120:Int8Array,5121:Uint8Array,5122:Int16Array,5123:Uint16Array,5125:Uint32Array,5126:Float32Array}[a.componentType];
+    const {json,bin}=doc,a=json.accessors[index],v=json.bufferViews[a.bufferView],n={SCALAR:1,VEC2:2,VEC3:3,VEC4:4,MAT4:16}[a.type],C={5120:Int8Array,5121:Uint8Array,5122:Int16Array,5123:Uint16Array,5125:Uint32Array,5126:Float32Array}[a.componentType];
     if(!C||!n||a.sparse)throw Error('Unsupported accessor');
     const start=(v.byteOffset||0)+(a.byteOffset||0),stride=v.byteStride||n*C.BYTES_PER_ELEMENT;
     if(start+(a.count-1)*stride+n*C.BYTES_PER_ELEMENT>bin.byteLength)throw Error('Accessor bounds');
