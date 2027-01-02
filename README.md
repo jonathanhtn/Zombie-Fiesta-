@@ -2,6 +2,12 @@
 
 Branche expérimentale. La branche main reste la version publique stable.
 
+## V3.0.2 — boucle des studios et salle de pause
+- Nouveau couloir couvert entre le western et la science-fiction, passant par une salle de pause café au sud de la cour des caméras. On peut revenir par les accès existants et réaliser une boucle sans demi-tour.
+- Deux portes de 750 points préservent la progression. La salle de pause reste une zone de jeu normale, accessible aux zombies ; aucune nouvelle protection ou mécanique d'économie.
+- Sol en damier, comptoir, machine à café, tasses, banquette, table, lumières et fléchage. Mobilier hors de l'axe de circulation et intégré aux collisions.
+- La mini-carte distingue les couloirs et la salle de pause. Un point de barricade de la cour est déplacé pour libérer le nouveau chemin. Toutes les interactions existantes sont conservées.
+
 ## V3.0.1 — fenêtres et énigme des archives
 - Prix des portes sur deux faces orientées vers le joueur, sans texte miroir.
 - Coulisses des 15 barricades entièrement fermées (jambages, plafond et fond). Les zombies approchent dans une alcôve après une apparition légèrement rapprochée. Les tirs passent à travers les planches dans l’ouverture, même quand les barricades sont intactes ; les murs, les portes et les décors bloquent toujours.

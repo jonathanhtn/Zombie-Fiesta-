@@ -75,8 +75,8 @@ html{padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inse
 <script src="../assets/zombie-models.js?v=2.3.3"></script>
 <script src="../assets/zombie-navigation.js?v=2.3.2"></script>
 <script src="../assets/zombie-combat.js?v=2.3.1"></script>
-<script src="../assets/studio-layout.js?v=3.0.1"></script>
-<script src="../assets/studio-scenery.js?v=3.0.1"></script>
+<script src="../assets/studio-layout.js?v=3.0.2"></script>
+<script src="../assets/studio-scenery.js?v=3.0.2"></script>
 <script>
 if(typeof ZFZombies!=='undefined')ZFZombies.request();
 const L=ZFStudioLayout,M=L.M,DOORS=L.DOORS,IT=L.items;
@@ -357,7 +357,7 @@ const b=$('bar');b.style.display=key?'':'none';if(key){b.firstChild.textContent=
 function mini(){const g=$('mm').getContext('2d'),k=9;g.setTransform(1,0,0,1,0,0);g.clearRect(0,0,216,216);g.translate(108,108);
 g.strokeStyle='#ffffff30';g.lineWidth=2;for(const r of[36,72,104]){g.beginPath();g.arc(0,0,r,0,7);g.stroke()}
 g.fillStyle='#ffffff22';g.beginPath();g.moveTo(0,0);g.arc(0,0,104,-2.2,-.94);g.fill();
-g.save();g.rotate(P.yaw);const R2=13;for(let z=Math.floor(P.z-R2);z<P.z+R2;z++)for(let x=Math.floor(P.x-R2);x<P.x+R2;x++){const c=M[z]?.[x],col=c=='#'?'#9aa0ac88':c=='W'?'#d9a05b':DOORS[c]&&!open[c]?'#ff4d6d':c==='.'?({lobby:'#a8755845',western:'#d6a96045',scifi:'#59cde045',court:'#c3b39a45',cemetery:'#a58ea945',edit:'#d8a3c145',secret:'#74d6d245'}[L.zone(x+.5,z+.5)]||'#ffffff22'):'';if(col&&Math.hypot(x+.5-P.x,z+.5-P.z)<11.5){g.fillStyle=col;g.fillRect((x-P.x)*k,(z-P.z)*k,k+.5,k+.5)}}
+g.save();g.rotate(P.yaw);const R2=13;for(let z=Math.floor(P.z-R2);z<P.z+R2;z++)for(let x=Math.floor(P.x-R2);x<P.x+R2;x++){const c=M[z]?.[x],col=c=='#'?'#9aa0ac88':c=='W'?'#d9a05b':DOORS[c]&&!open[c]?'#ff4d6d':(c==='.'||DOORS[c]&&open[c])?({lobby:'#a8755845',western:'#d6a96045',scifi:'#59cde045',cafe:'#e9be6d99',service:'#c2d7b077',court:'#c3b39a45',cemetery:'#a58ea945',edit:'#d8a3c145',secret:'#74d6d245'}[L.zone(x+.5,z+.5)]||'#ffffff22'):'';if(col&&Math.hypot(x+.5-P.x,z+.5-P.z)<11.5){g.fillStyle=col;g.fillRect((x-P.x)*k,(z-P.z)*k,k+.5,k+.5)}}
 const dot=(x,z,col,r)=>{let dx=(x-P.x)*k,dz=(z-P.z)*k;const d=Math.hypot(dx,dz);if(d>98){dx*=98/d;dz*=98/d}g.fillStyle=col;g.beginPath();g.arc(dx,dz,r,0,7);g.fill()};
 for(const z of Z)dot(z.x,z.z,'#ff2a2a',z.boss?11:6);dot(P.x,P.z-99,'#fff',3);g.restore();
 g.fillStyle='#fff';g.beginPath();g.moveTo(0,-13);g.lineTo(9,10);g.lineTo(0,4);g.lineTo(-9,10);g.fill()}

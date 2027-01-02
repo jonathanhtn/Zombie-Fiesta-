@@ -392,7 +392,7 @@ test('Studio Alpha scripts compile and are selected without deleting the old man
 test('Studio progression gates isolate both sets, full map opens, secret stays isolated',()=>{
  const closed=studioFlood([34,3]),all=studioFlood([34,3],Object.keys(studio.DOORS));
  assert.equal(closed.has('13,23'),false);assert.equal(closed.has('55,23'),false);
- for(const r of studio.rooms)assert.equal(all.has([r.x,r.z].join()),r.id!=='secret',r.id);
+ for(const r of studio.rooms)assert.equal(all.has([Math.floor(r.x),Math.floor(r.z)].join()),r.id!=='secret',r.id);
  for(const [x,z,k,,id]of studio.items)assert.equal(all.has([x,z].join()),id!=='secret',k);
  assert.ok(studioFlood([12,40]).has(studio.items.find(i=>i[2]==='reward').slice(0,2).join()));
  assert.equal(studio.DOORS.A,750);assert.equal(studio.DOORS.C,1000);
@@ -454,4 +454,28 @@ test('Studio archive actions do not claim on search, and return leaves puzzle st
  r.place('reward');r.near().f();assert.equal(r.state().given,0);
  r.near().defer();r.leaveSecret();r.enter();r.place('reward');assert.equal(r.near().t,'Rouvrir le coffre Tesla');r.near().f();r.near().f();
  assert.equal(r.state().given,1);assert.equal(r.state().P.pts,500);assert.equal(r.near().f,undefined);
+});
+
+test('Studio coffee shortcut joins the sets independently and preserves alternate return route',()=>{
+ function go(start,doors,avoid=[]){
+  const q=[start],seen=new Set([start.join()]);
+  for(let i=0;i<q.length;i++){const[x,z]=q[i];for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const X=x+a,Z=z+b,k=[X,Z].join(),t=studio.tile(X,Z);if(seen.has(k)||avoid.includes(studio.zone(X+.5,Z+.5))||!(t==='.'||doors.includes(t)))continue;seen.add(k);q.push([X,Z]);}}
+  return seen;
+ }
+ const direct=go([13,23],['F','G'],['lobby','court','cemetery','edit','secret']);
+ assert.ok(direct.has('34,32'));assert.ok(direct.has('55,23'));
+ assert.ok(go([55,23],['C','D'],['cafe','service','cemetery','lobby','edit','secret']).has('13,23'));
+ assert.ok(!go([13,23],['F'],['lobby','court','cemetery','edit','secret']).has('55,23'));
+ assert.ok(!go([34,3],[]).has('13,23'));assert.ok(!go([34,3],[]).has('55,23'));
+ assert.equal(studio.DOORS.F,750);assert.equal(studio.DOORS.G,750);
+ assert.equal(studio.name(34,32.7),'SALLE DE PAUSE CAFÉ');
+ assert.equal(studio.name(26,31),'COULOIR DES STUDIOS');
+});
+test('Studio coffee scenery and minimap include the new area without changing the combat rules',()=>{
+ const art=read('assets/studio-scenery.js'),game=read('maps/studio.html');
+ assert.ok(art.includes('cafe:cafeTile,service:concrete'));
+ assert.ok(art.includes("['lobby','scifi','edit','secret','cafe','service']"));
+ assert.ok(art.includes('hit(cx,cz,2.16,.72,0,1.48)'));
+ assert.ok(game.includes("cafe:'#e9be6d99',service:'#c2d7b077'"));
+ assert.ok(game.includes('studio-layout.js?v=3.0.2'));
 });

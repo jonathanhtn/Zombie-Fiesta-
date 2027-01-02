@@ -23,6 +23,7 @@ const ZFStudioArt=(()=>{
    const n=512,c=document.createElement('canvas');c.width=c.height=n;const g=c.getContext('2d');g.fillStyle=base;g.fillRect(0,0,n,n);
    if(type==='wood'){for(let i=0;i<8;i++){const y=i*64;g.fillStyle=i%2?'#ffffff0d':'#22120720';g.fillRect(0,y,n,63);g.fillStyle='#3220199c';g.fillRect(0,y,512,3);g.fillStyle='#f9db9a39';g.fillRect(0,y+3,512,2);for(let j=0;j<20;j++){g.strokeStyle=j%3?'#3b211d24':'#f9dfa026';g.lineWidth=.8+rand()*2;const yy=y+5+rand()*54;g.beginPath();g.moveTo(-10,yy);g.bezierCurveTo(120,yy+rand()*10-5,350,yy+rand()*12-6,520,yy+2);g.stroke()}for(const x of [18,494]){g.fillStyle='#2d2119';g.beginPath();g.arc(x,y+14,2,0,TAU);g.fill()}}}
    if(type==='tile'||type==='metal'){const step=type==='metal'?128:128;for(let y=0;y<512;y+=step)for(let x=0;x<512;x+=step){g.fillStyle=rand()>.5?'#ffffff16':'#00000012';g.fillRect(x+3,y+3,step-6,step-6);g.strokeStyle='#242d3970';g.lineWidth=3;g.strokeRect(x+1,y+1,step-2,step-2);g.strokeStyle='#ffffff35';g.lineWidth=1;g.strokeRect(x+5,y+5,step-10,step-10);if(type==='metal'){for(const X of[x+9,x+step-9])for(const Y of[y+9,y+step-9]){g.fillStyle='#1c2938';g.beginPath();g.arc(X,Y,3,0,TAU);g.fill();g.fillStyle='#c9dbe0';g.fillRect(X-2,Y-1,4,1)}}}}
+   if(type==='checker'){for(let y=0;y<512;y+=128)for(let x=0;x<512;x+=128){g.fillStyle=(x/128+y/128)%2?'#58756e':'#d7c7a2';g.fillRect(x+2,y+2,124,124);g.strokeStyle='#483f3766';g.lineWidth=2;g.strokeRect(x+2,y+2,124,124)}}
    if(type==='wall'){g.fillStyle='#6b4737';g.fillRect(0,350,512,162);g.fillStyle='#b69259';g.fillRect(0,340,512,9);g.fillStyle='#4b352d';g.fillRect(0,502,512,10);for(let i=0;i<4;i++){g.strokeStyle='#3f2a25';g.lineWidth=4;g.strokeRect(i*128+11,366,106,125);g.strokeStyle='#c19c664d';g.lineWidth=2;g.strokeRect(i*128+16,371,96,115)}}
    if(type==='carpet'){g.strokeStyle='#bc8b50';g.lineWidth=5;g.strokeRect(4,4,504,504);g.strokeStyle='#e2b67555';g.lineWidth=2;g.strokeRect(11,11,490,490);for(let i=0;i<36;i++){let x=rand()*512,y=rand()*512;g.fillStyle='#351a2233';g.fillRect(x,y,rand()*19+3,rand()*3+1)}}
    for(let i=0;i<4800;i++){g.fillStyle=i%3?'#1e17110c':'#fff8df12';let x=rand()*512,y=rand()*512;g.fillRect(x,y,1+rand()*4,1+rand()*3)}
@@ -33,8 +34,9 @@ const ZFStudioArt=(()=>{
    return new T.MeshStandardMaterial({map:t,normalMap:nm,normalScale:new T.Vector2(.45,.45),roughness:r,metalness:metal,side:T.DoubleSide});
   }
   const plaster=surface('wall','#b6a48b','#705342'),wood=surface('wood','#9c744b','#321c14'),steel=surface('metal','#667985','#293f50',.63,.32),stone=surface('stone','#827d7b','#4d434b'),dirt=surface('sand','#c2a277','#6e4928'),tile=surface('tile','#a4a295','#50423b',.74),concrete=surface('tile','#858b86','#454b49'),cloth=surface('carpet','#873e36','#682b2b'),green=surface('wall','#42794c','#23492e'),iron=solid('#414850',.48,.5),brass=solid('#b28b4d',.54,.48),dark=solid('#302b2d',.88),ivory=solid('#d2c7af',.7),glass=new T.MeshStandardMaterial({color:'#86c8d3',roughness:.18,metalness:.18,transparent:true,opacity:.43,depthWrite:false,side:T.DoubleSide});
-  const floorM={lobby:tile,western:dirt,scifi:steel,court:concrete,cemetery:stone,edit:wood,secret:concrete},wallM={lobby:plaster,western:wood,scifi:steel,court:plaster,cemetery:stone,edit:plaster,secret:steel};
-  const ceiling={lobby:3.75,western:5.7,scifi:4.15,court:5.3,cemetery:3.1,edit:4.4,secret:3.1};
+  const savedSeed=seed,cafeTile=surface('checker','#675a4b','#b89a6b',.73),cafeWall=surface('wall','#d6c6a6','#9b6b46'),serviceWall=surface('wall','#9aaba7','#4c6969');seed=savedSeed;
+  const floorM={lobby:tile,western:dirt,scifi:steel,court:concrete,cemetery:stone,edit:wood,secret:concrete,cafe:cafeTile,service:concrete},wallM={lobby:plaster,western:wood,scifi:steel,court:plaster,cemetery:stone,edit:plaster,secret:steel,cafe:cafeWall,service:serviceWall};
+  const ceiling={lobby:3.75,western:5.7,scifi:4.15,court:5.3,cemetery:3.1,edit:4.4,secret:3.1,cafe:3.25,service:3.25};
   const data=new Map(),edges=[],edgeStart=new Map();
   function quad(m,verts,uv){let a=data.get(m);if(!a){a={p:[],uv:[],i:[]};data.set(m,a)}let n=a.p.length/3;for(const v of verts)a.p.push(...v);a.uv.push(...uv);a.i.push(n,n+1,n+2,n,n+2,n+3)}
   const uvFloor=(x,z)=>[x/3,z/3],walk=c=>c==='.'||L.DOORS[c]||c==='W';
@@ -52,7 +54,7 @@ const ZFStudioArt=(()=>{
     // Interior wall ribs, spaced to read as architecture rather than tiles.
     if((x+z)%3===0){box(id==='scifi'?iron:wood,X-dx*.05,Y+h*.5,Z-dz*.05,.10,h,.13,ry);if(id==='scifi')box(glow('#71d8ed'),X-dx*.13,Y+h*.55,Z-dz*.13,.035,h*.75,.04,ry)}
    }
-   if(id==='lobby'||id==='scifi'||id==='edit'||id==='secret'){const y=ceiling[id]+H(x+.5,z+.5);quad(id==='lobby'?plaster:steel,pts.map(([a,b])=>[a,y,b]).reverse(),[0,0,0,.5,.5,.5,.5,0]);}
+   if(['lobby','scifi','edit','secret','cafe','service'].includes(id)){const y=ceiling[id]+H(x+.5,z+.5);quad(id==='lobby'||id==='cafe'?plaster:steel,pts.map(([a,b])=>[a,y,b]).reverse(),[0,0,0,.5,.5,.5,.5,0]);}
   }
   // Trace the continuous inside edges and replace 90-degree staircase
   // junctions with a short quadratic arc. Gate and window gaps remain exact.
@@ -134,6 +136,50 @@ const ZFStudioArt=(()=>{
   cameraAt(33,18.3,.4);cameraAt(38.1,24.5,-.4);cameraAt(31.3,27.6,1);
   function lamp(x,z,y=0){const Y=H(x,z);for(let i=0;i<3;i++){let a=i*TAU/3;beam(iron,[x+Math.cos(a)*.38,Y,z+Math.sin(a)*.38],[x,Y+.67,z],.055)}cyl(iron,x,Y+1.15,z,.075,1.35);box(iron,x,Y+1.90,z,.37,.31,.38);cyl(glow('#ffe0a2'),x,Y+1.90,z-.21,.25,.07,.25,0,Math.PI/2);hit(x,z,.39,.39,Y,2);}
   lamp(27.5,22);lamp(40.9,22);lamp(33,28);
+  // The coffee break room is a four-way junction, not a dead end or a safe zone.
+  // Its two side corridors remain at least 3m wide before fixtures.
+  const teal=solid('#416d67',.68),redSeat=solid('#8d443a',.82),cream=solid('#e0cba5',.62),coffee=solid('#493025',.65);
+  // Overhead portals distinguish the room from the courtyard/cemetery openings.
+  for(const z of[30.5,34.9]){
+   box(wood,34,2.96,z,6.35,.24,.28);
+   for(const x of[30.92,37.08]){if(L.tile(Math.floor(x),Math.floor(z))!=='.')continue;box(wood,x,1.42,z,.17,2.84,.20);hit(x,z,.17,.20,0,2.84)}
+  }
+  for(const [x,z,ry]of[[29.7,32.55,-Math.PI/2],[38.3,32.55,Math.PI/2]]){
+   box(wood,x,2.95,z,.24,.24,2.8);
+   sign('PAUSE CAFÉ',x+Math.sin(ry)*.14,2.81,z,2.13,.37,'#466b63',ry).material.side=T.FrontSide;
+  }
+  sign('PAUSE CAFÉ',34,2.78,30.43,2.70,.35,'#466b63',Math.PI).material.side=T.FrontSide;
+  sign('COUR DES CAMÉRAS',34,2.76,30.59,2.65,.31,'#61513e',0).material.side=T.FrontSide;
+  sign('CIMETIÈRE',34,2.76,34.77,2.15,.31,'#544754',Math.PI).material.side=T.FrontSide;
+  sign('PAUSE CAFÉ',34,2.78,35.06,2.5,.35,'#466b63',0).material.side=T.FrontSide;
+  // Counter, espresso machine with cups, and wall menu. All sit off the run lane.
+  const cx=31.5,cz=33.95;
+  box(teal,cx,.48,cz,2.0,.96,.58);box(cream,cx,.99,cz,2.16,.13,.72);
+  for(const x of[cx-.65,cx,cx+.65])box(wood,x,.43,cz-.304,.47,.70,.045);
+  box(iron,cx-.48,1.25,cz,.68,.39,.39);box(dark,cx-.48,1.21,cz-.21,.58,.21,.045);
+  cyl(brass,cx-.48,1.13,cz-.25,.07,.07);box(steel,cx-.48,1.065,cz-.25,.47,.045,.22);
+  for(const x of[cx+.20,cx+.42,cx+.66]){cyl(cream,x,1.135,cz,.15,.17,.15);ring(cream,x+.09,1.15,cz,.12,.12,.12);cyl(coffee,x,1.224,cz,.115,.008)}
+  hit(cx,cz,2.16,.72,0,1.48);
+  box(wood,cx,1.96,cz+.32,1.75,.68,.09);
+  sign('CAFÉ • THÉ • PAUSE',cx,1.96,cz+.26,1.65,.55,'#263831',Math.PI).material.side=T.FrontSide;
+  // Booth furniture near the perimeter; the central axes remain free.
+  function cafeBooth(x,z){
+   box(teal,x,.26,z,.85,.52,.56);box(redSeat,x,.54,z,.86,.13,.61);box(redSeat,x,.87,z-.27,.87,.61,.16);
+   hit(x,z,.87,.62,0,1.22);
+   const tz=z+.68; cyl(iron,x,.35,tz,.10,.7);cyl(wood,x,.75,tz,.67,.085);hit(x,tz,.67,.67,0,.81);
+   cyl(cream,x+.14,.86,tz,.125,.13);cyl(coffee,x+.14,.927,tz,.095,.006);
+  }
+  cafeBooth(36.8,30.95);
+  box(wood,37.0,.44,34.08,1.12,.87,.53);box(teal,37.0,.91,34.08,1.20,.10,.59);hit(37,34.08,1.2,.59,0,1.2);
+  for(const x of[36.68,36.98,37.28]){cyl(steel,x,1.08,34.08,.14,.24);cyl(cream,x,1.22,34.08,.15,.04)}
+  // Warm lamps, ventilation and directional corridor signage.
+  for(const x of[31.3,34,36.7]){cyl(iron,x,3.04,32.6,.045,.34);cone(teal,x,2.84,32.6,.48,.22,.48,0,Math.PI);cyl(glow('#ffd59b'),x,2.735,32.6,.29,.035)}
+  for(const [x,z,ry] of[[24.8,30.35,-Math.PI/2],[27.5,32.15,-Math.PI/2],[41.4,32.15,Math.PI/2],[45.0,30.45,Math.PI/2]]){
+   box(iron,x,3.06,z,.13,.10,2.2);box(glow('#d6e5bc'),x,2.99,z,.11,.07,1.58);
+   sign('PAUSE CAFÉ',x,2.72,z,1.85,.29,'#466b63',ry).material.side=T.FrontSide;
+  }
+  sign('PLATEAU WESTERN',29.45,2.44,32.55,2.22,.27,'#6b4326',Math.PI/2).material.side=T.FrontSide;
+  sign('STATION ZÉRO',38.55,2.44,32.55,2.14,.27,'#315265',-Math.PI/2).material.side=T.FrontSide;
   // Cemetery sets: weathered memorials, crypt, twisted leafless trees / grass.
   function tree(x,z,scale=1){const y=H(x,z);let a=[x,y,z],b=[x+.14*scale,y+1.8*scale,z-.13*scale],c=[x-.15*scale,y+2.9*scale,z+.12*scale];beam(wood,a,b,.30*scale);beam(wood,b,c,.19*scale);for(let i=0;i<6;i++){let r=i*2.39,h=y+(1.45+i*.22)*scale,A=[x,h,z],B0=[x+Math.cos(r)*.75*scale,h+.75*scale,z+Math.sin(r)*.75*scale],C0=[x+Math.cos(r)*1.25*scale,h+1.16*scale,z+Math.sin(r)*1.25*scale];beam(wood,A,B0,.13*scale);beam(wood,B0,C0,.065*scale);beam(wood,B0,[B0[0]+Math.cos(r+.8)*.45*scale,B0[1]+.45*scale,B0[2]+Math.sin(r+.8)*.45*scale],.05*scale)}hit(x,z,.40*scale,.40*scale,y,3.2*scale);shadow(x,z,1.5*scale,1.5*scale)}
   for(const [x,z,s]of [[28,36,1.2],[39,35,1],[30,43,1.25],[39,43,1.15]])tree(x,z,s);
@@ -168,7 +214,7 @@ const ZFStudioArt=(()=>{
   for(const [x,z]of [[26,16],[42,16],[26,30],[42,30]]){for(const a of[-.19,.19])for(const b of[-.19,.19])beam(iron,[x+a,0,z+b],[x+a,6.2,z+b],.075);for(let y=0;y<6;y+=.65){beam(iron,[x-.19,y,z-.19],[x+.19,y+.65,z-.19],.04);beam(iron,[x-.19,y,z+.19],[x+.19,y+.65,z+.19],.04)}}
   for(const z of[16,30]){for(const y of[5.85,6.2])beam(iron,[26,y,z],[42,y,z],.09);for(let x=26;x<42;x+=.8){beam(iron,[x,5.85,z],[x+.8,6.2,z],.045);beam(iron,[x,6.2,z],[x+.8,5.85,z],.045)}}
   // Directional signposts and floor guides keep the multi-zone map readable.
-  for(const [t,x,y,z,w,bg,ry]of [['STUDIO ALPHA',34,3.12,4.2,3.6,'#63513c',0],['DUEL AU SOLEIL',24.7,2.85,8.5,2.7,'#6b4326',Math.PI/2],['STATION ZÉRO',43.2,2.85,8.5,2.8,'#315265',-Math.PI/2],['COUR DES CAMÉRAS',34,2.8,14.4,3.5,'#61513e',Math.PI],['PLATEAU WESTERN',23.6,2.9,23.5,2.8,'#6b4326',Math.PI/2],['PLATEAU SCI-FI',44.3,2.9,23.5,2.8,'#315265',-Math.PI/2],['CIMETIÈRE',34,2.85,32.4,2.6,'#544754',Math.PI]])sign(t,x,y,z,w,.44,bg,ry);
+  for(const [t,x,y,z,w,bg,ry]of [['STUDIO ALPHA',34,3.12,4.2,3.6,'#63513c',0],['DUEL AU SOLEIL',24.7,2.85,8.5,2.7,'#6b4326',Math.PI/2],['STATION ZÉRO',43.2,2.85,8.5,2.8,'#315265',-Math.PI/2],['COUR DES CAMÉRAS',34,2.8,14.4,3.5,'#61513e',Math.PI],['PLATEAU WESTERN',23.6,2.9,23.5,2.8,'#6b4326',Math.PI/2],['PLATEAU SCI-FI',44.3,2.9,23.5,2.8,'#315265',-Math.PI/2]])sign(t,x,y,z,w,.44,bg,ry);
   // Small scene dressing: tickets, scraps of scripts, twisted cable runs.
   for(let i=0;i<80;i++){const room=i%2?L.rooms[0]:L.rooms[3],x=room.x+(rand()-.5)*room.rx*1.7,z=room.z+(rand()-.5)*room.rz*1.7;if(L.tile(Math.floor(x),Math.floor(z))!=='.')continue;box(solid(i%3?'#d3c09d':'#ac9575'),x,H(x,z)+.021,z,.16+rand()*.16,.008,.10+rand()*.14,rand()*TAU)}
   for(const [x,z]of [[28,18],[40,24],[31,29],[52,19]]){const pts=[];for(let i=0;i<28;i++){let a=i*.19,r=.15+i*.009;pts.push(new T.Vector3(x+Math.cos(a)*r,H(x,z)+.027,z+Math.sin(a)*r))}mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts),32,.024,5,false),dark,0,0,0)}
@@ -179,7 +225,7 @@ const ZFStudioArt=(()=>{
   for(const {g,m,a}of batches.values()){const o=new T.InstancedMesh(g,m,a.length);a.forEach((v,i)=>{if(v.isMatrix4)o.setMatrixAt(i,v);else{dummy.position.set(v[0],v[1],v[2]);dummy.rotation.set(v[7],v[6],v[8]);dummy.scale.set(v[3],v[4],v[5]);dummy.updateMatrix();o.setMatrixAt(i,dummy.matrix)}});o.instanceMatrix.needsUpdate=true;o.castShadow=a.some(v=>!v.isMatrix4&&v[4]>1.1&&v[3]>.3)&&!m.isMeshBasicMaterial&&!m.transparent;o.receiveShadow=true;S.add(o);decor.push(o);}
   // Two local lights, not dozens of expensive per-fixture lights.
   const key=new T.PointLight('#ffd29c',1.1,12,2),fill=new T.PointLight('#89b9d1',.5,10,2);S.add(key,fill);
-  let current='';return {updateArchive,update(p,dt){const id=L.zone(p.x,p.z);if(id!==current){current=id;key.color.set(id==='scifi'?'#55cffa':id==='secret'?'#7de1d6':id==='cemetery'?'#b4a1db':'#ffd4a2');fill.color.set(id==='scifi'?'#d679fb':'#94adcf')}key.position.set(p.x-1.6,p.y+2.8,p.z-1.4);fill.position.set(p.x+2.0,p.y+2.1,p.z+2.1);},stats:{batches:batches.size,obstacles:OB.length}};
+  let current='';return {updateArchive,update(p,dt){const id=L.zone(p.x,p.z);if(id!==current){current=id;key.color.set(id==='scifi'?'#55cffa':id==='secret'?'#7de1d6':id==='cemetery'?'#b4a1db':id==='cafe'?'#ffcd8e':id==='service'?'#deedbd':'#ffd4a2');fill.color.set(id==='scifi'?'#d679fb':'#94adcf')}key.position.set(p.x-1.6,p.y+2.8,p.z-1.4);fill.position.set(p.x+2.0,p.y+2.1,p.z+2.1);},stats:{batches:batches.size,obstacles:OB.length}};
  }
  return {build};
 })();

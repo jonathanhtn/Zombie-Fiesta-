@@ -8,7 +8,8 @@ const ZFStudioLayout=(()=>{
   {id:'court',x:34,z:23,rx:8.8,rz:8.6,name:'COUR DES CAMÉRAS'},
   {id:'cemetery',x:34,z:39,rx:9.0,rz:7.3,name:'CIMETIÈRE DE DÉCOR'},
   {id:'edit',x:46,z:39,rx:5.3,rz:5.5,name:'SALLE DE MONTAGE'},
-  {id:'secret',x:12,z:42,rx:4.7,rz:3.7,name:'SOUS-SOL SECRET'}
+  {id:'secret',x:12,z:42,rx:4.7,rz:3.7,name:'SOUS-SOL SECRET'},
+  {id:'cafe',x:34,z:32.7,rx:5.1,rz:2.8,name:'SALLE DE PAUSE CAFÉ'}
  ];
  const paths=[
   ['lobby',[[27,8],[23,8],[20,10],[16,13],[13,15]],1.65],
@@ -18,17 +19,20 @@ const ZFStudioLayout=(()=>{
   ['scifi',[[41,23],[47,23]],1.7],
   ['court',[[34,30],[34,34]],1.8],
   ['cemetery',[[18,30],[21,33],[25,37],[28,39]],1.65],
-  ['edit',[[40,39],[46,39]],1.65]
+  ['edit',[[40,39],[46,39]],1.65],
+  ['service',[[18,28.5],[21,29],[24,29.8],[28,32.5],[31,32.7]],1.6],
+  ['service',[[37,32.7],[41,32.5],[45,30.5],[49,29.4],[52,28.5]],1.6]
  ];
  const seg=(x,z,a,b)=>{const dx=b[0]-a[0],dz=b[1]-a[1],t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));return Math.hypot(x-a[0]-t*dx,z-a[1]-t*dz)};
- function zone(x,z){for(const r of rooms)if(((x-r.x)/r.rx)**2+((z-r.z)/r.rz)**2<=1)return r.id;
+ function zone(x,z){const cafe=rooms[rooms.length-1];if(((x-cafe.x)/cafe.rx)**2+((z-cafe.z)/cafe.rz)**2<=1)return cafe.id;
+  for(const r of rooms)if(((x-r.x)/r.rx)**2+((z-r.z)/r.rz)**2<=1)return r.id;
   for(const[id,p,w]of paths)for(let i=1;i<p.length;i++)if(seg(x,z,p[i-1],p[i])<=w)return id;return null;}
  const A=Array.from({length:D},(_,z)=>Array.from({length:W},(_,x)=>zone(x+.5,z+.5)));
  const grid=A.map((row,z)=>row.map((id,x)=>id?'.':[-1,0,1].some(a=>[-1,0,1].some(b=>A[z+a]?.[x+b]))?'#':'X'));
- const DOORS={A:750,B:750,C:1000,D:1000,E:750}; // E controls the western shortcut, to preserve purchased access.
+ const DOORS={A:750,B:750,C:1000,D:1000,E:750,F:750,G:750}; // E controls the western shortcut, to preserve purchased access.
  // Door cross sections are the full walkable corridor width.
- for(const [letter,x,z,orientation] of [['A',24,8,'x'],['B',43,8,'x'],['C',23,23,'x'],['D',44,23,'x'],['E',22,34,'x']]){
-  for(let i=-4;i<=4;i++){const X=orientation==='x'?x:x+i,Z=orientation==='x'?z+i:z;if(grid[Z]?.[X]==='.')grid[Z][X]=letter;}
+ for(const [letter,x,z,orientation,radius=4] of [['A',24,8,'x'],['B',43,8,'x'],['C',23,23,'x'],['D',44,23,'x'],['E',22,34,'x',2],['F',23,30,'x',2],['G',46,30,'x',3]]){
+  for(let i=-radius;i<=radius;i++){const X=orientation==='x'?x:x+i,Z=orientation==='x'?z+i:z;if(grid[Z]?.[X]==='.')grid[Z][X]=letter;}
  }
  const dirs=[[1,0],[-1,0],[0,1],[0,-1]],windows=[];
  function windowNear(x,z,dx,dz){let best=null,score=Infinity;for(let Z=1;Z<D-1;Z++)for(let X=1;X<W-1;X++){if(grid[Z][X]!=='#'||grid[Z+dz]?.[X+dx]!=='X'||grid[Z-dz]?.[X-dx]!=='.')continue;if(windows.some(w=>Math.hypot(w.x-X,w.z-Z)<3))continue;const q=Math.hypot(X-x,Z-z);if(q<score){score=q;best={x:X,z:Z,dx,dz}}}if(best){grid[best.z][best.x]='W';windows.push(best);}}
@@ -51,7 +55,7 @@ const ZFStudioLayout=(()=>{
  const spawn={x:34.5,z:3.5,yaw:Math.PI};
  // Ramp leads to a raised editing studio; no stacked navigation surfaces.
  function height(x,z){const id=zone(x,z);if((id==='edit'||id==='cemetery')&&x>40&&z>33)return Math.max(0,Math.min(1.45,(x-40)*.29));if(id==='western'||id==='cemetery')return .045*(1+Math.sin(x*.71)*Math.cos(z*.54))+.025*Math.sin(x*2+z)*Math.cos(z*1.6);return 0}
- function name(x,z){return rooms.find(r=>r.id===zone(x,z))?.name||'COULISSES'}
+ function name(x,z){const id=zone(x,z);return id==='service'?'COULOIR DES STUDIOS':rooms.find(r=>r.id===id)?.name||'COULISSES'}
  const trapSpecs={};for(const[x,z,k,,id]of items)if(k==='trap'){let [a,b]=wallDir(x,z);trapSpecs[x+','+z]=[x+.5-a*2-1.25,z+.5-b*2-1.25,x+.5-a*2+1.25,z+.5-b*2+1.25,id];}
  // Shared geometry and bullet tunnel: a barricade never becomes a doorway
  // for the player, but boards are permeable to shots through its opening.
