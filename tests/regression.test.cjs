@@ -69,8 +69,8 @@ test('ten GLB models contain supported indexed geometry and embedded textures wi
 test('all maps load the same lazy GLB library with request guard and fallback weapon geometry',()=>{
  for(const p of ['maps/funfair.html','maps/manor.html','maps/carnival.html']){
   const c=read(p);
-  assert.ok(c.includes('../assets/weapon-models.js?v=2.1.1'));
-  assert.ok(c.includes('ZFWeapons.mount(w.k,gun)'));
+  assert.ok(c.includes('../assets/weapon-models.js?v=2.1.2'));
+  assert.ok(c.includes('ZFWeapons.mount(w.k,gun,gun===mainGun)'));
   assert.ok(c.includes('gun.userData.ticket===ticket'));
   assert.ok(c.includes('P.guns[P.cur]===w'));
   assert.ok(c.includes("if(w.k=='smg'){candy("));
@@ -111,6 +111,34 @@ test('part animation restores neutral offsets and does not accumulate translatio
 });
 test('all maps use the visual payloads without changing hitscan damage',()=>{
  for(const p of ['maps/funfair.html','maps/manor.html','maps/carnival.html']){
-  const c=read(p);assert.ok(c.includes('../assets/weapon-effects.js?v=2.1.1'));assert.ok(c.includes('ZFEffects.launch(S,w.k,from,to)'));assert.ok(c.includes('ZFEffects.tick(dt'));assert.ok(c.includes('ZFEffects.clear()'));assert.ok(c.includes('ZFEffects.animateParts(gun,w.k'));assert.ok(c.includes('hurt(z,G[1]*(1+2*(w.up||0))'));assert.ok(c.includes('cd=G[2]*(P.tap?.67:1)'));
+  const c=read(p);assert.ok(c.includes('../assets/weapon-effects.js?v=2.1.2'));assert.ok(c.includes('ZFEffects.launch(S,w.k,from,to)'));assert.ok(c.includes('ZFEffects.tick(dt'));assert.ok(c.includes('ZFEffects.clear()'));assert.ok(c.includes('ZFEffects.animateParts(gun,w.k'));assert.ok(c.includes('hurt(z,G[1]*(1+2*(w.up||0))'));assert.ok(c.includes('cd=G[2]*(P.tap?.67:1)'));
+ }
+});
+test('FPS sizing is individual, larger than display model, and grips stay in the mobile view',()=>{
+ const W=require('../assets/weapon-models'),V=require('../assets/first-person');assert.deepEqual(Object.keys(V.specs).sort(),Object.keys(W.catalog).sort());
+ for(const [k,info] of Object.entries(W.catalog)){
+  const b=fs.readFileSync(path.join(__dirname,'..','assets','weapons',info.file)),g=W.decode(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)).json,min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];let bodyY=0;
+  for(const n of g.nodes){if(!W.visibleNode(n))continue;for(const p of g.meshes[n.mesh].primitives){const a=g.accessors[p.attributes.POSITION],t=n.translation||[0,0,0];for(let i=0;i<3;i++){min[i]=Math.min(min[i],a.min[i]+t[i]);max[i]=Math.max(max[i],a.max[i]+t[i])}if(n.name==='Body')bodyY=(a.min[1]+a.max[1])/2}}
+  const bounds={min:{x:min[0]},max:{x:max[0]}},normal=W.placement(info,bounds,bodyY),fps=V.modelPlacement(k,info,bounds,bodyY);
+  assert.ok(fps.scale/normal.scale>=1.2&&fps.scale/normal.scale<=1.35,k);
+  assert.ok(Math.abs(fps.z-max[0]*fps.scale-fps.tip)<1e-8,k);
+  for(const aspect of [.6,1.3,1.8,2.2]){
+   const f=V.framing(k,false,aspect);assert.ok(f.z<-.6&&f.x>0);
+   for(const anchor of [V.specs[k].right,V.specs[k].left]){const pt=V.point(fps,anchor),z=-(f.z+pt[2]),y=(f.y+pt[1])/(z*Math.tan(Math.PI/6)),x=(f.x+pt[0])/(z*Math.tan(Math.PI/6)*aspect);assert.ok(z>.1&&y> -1.02&&y<.30&&Math.abs(x)<1.02,k+' '+aspect+' '+[x,y])}
+  }
+ }
+});
+test('six-stage support hand reload is continuous and returns exactly to its grip',()=>{
+ const V=require('../assets/first-person');
+ for(const k of Object.keys(V.specs)){const anchor=[-.05,-.10,-.1],port=[-.03,.1,-.23];
+  assert.deepEqual(V.motion(k,anchor,port,0).position,anchor);assert.deepEqual(V.motion(k,anchor,port,1).position,anchor);
+  assert.equal(V.motion(k,anchor,port,.45).carry,true);assert.equal(V.motion(k,anchor,port,.9).carry,false);
+  for(const t of [.18,.36,.52,.74,.88]){const a=V.motion(k,anchor,port,t-.00001).position,b=V.motion(k,anchor,port,t+.00001).position;assert.ok(Math.hypot(...a.map((v,i)=>v-b[i]))<.001)}
+  for(let i=0;i<=100;i++){const m=V.motion(k,anchor,port,i/100);assert.ok(m.position.every(Number.isFinite)&&m.open>=0&&m.open<=1)}
+ }
+});
+test('all maps mount first-person hands on the weapon, use timed reload sounds and preserve duration',()=>{
+ for(const p of ['maps/funfair.html','maps/manor.html','maps/carnival.html']){
+  const c=read(p);assert.ok(c.includes('../assets/first-person.js?v=2.1.2'));assert.ok(c.includes('ZFView.mount(gun,w.k,gun.userData.viewPlacement)'));assert.ok(c.includes('ZFView.animate(gun,reload,cam.aspect)'));assert.ok(c.includes('gun.userData.viewRig=null'));assert.ok(c.includes('reloadToken.visible=!rigged'));assert.ok(c.includes("stage===4?'reloadLock'"));assert.ok(c.includes('P.rl=P.rlTotal=P.fast?.7:1.6'));
  }
 });

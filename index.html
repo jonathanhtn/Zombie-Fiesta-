@@ -7,7 +7,7 @@
 <script>
 const GAMES=['maps/funfair.html','maps/manor.html','maps/carnival.html'];
 let fr;
-function load(i,v){if(!Number.isInteger(i)||!GAMES[i])return;if(fr)fr.remove();fr=document.createElement('iframe');fr.allow='fullscreen; gamepad';fr.title='Zombie Fiesta';fr.onload=()=>{const d=fr.contentDocument;if(d&&v)['df','st','q'].forEach((id,n)=>{const e=d.getElementById(id);if(e&&v[n])e.value=v[n]});fr.contentWindow.focus()};fr.src=GAMES[i]+'?v=2.1.1'+(new URLSearchParams(location.search).get('arsenal')==='1'?'&arsenal=1':'');document.body.append(fr)}
+function load(i,v){if(!Number.isInteger(i)||!GAMES[i])return;if(fr)fr.remove();fr=document.createElement('iframe');fr.allow='fullscreen; gamepad';fr.title='Zombie Fiesta';fr.onload=()=>{const d=fr.contentDocument;if(d&&v)['df','st','q'].forEach((id,n)=>{const e=d.getElementById(id);if(e&&v[n])e.value=v[n]});fr.contentWindow.focus()};fr.src=GAMES[i]+'?v=2.1.2'+(new URLSearchParams(location.search).get('arsenal')==='1'?'&arsenal=1':'');document.body.append(fr)}
 addEventListener('message',e=>{if(fr&&e.source===fr.contentWindow&&e.data&&Number.isInteger(e.data.map)&&GAMES[e.data.map])load(e.data.map,e.data.v)});
 load(0);
 </script></body></html>

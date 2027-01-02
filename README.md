@@ -2,6 +2,12 @@
 
 Branche expérimentale. La branche main reste la version publique stable.
 
+## V2.1.2 — ergonomie visuelle FPS et rechargements
+- Les dix armes GLB disposent de proportions FPS individualisées (échelle du modèle +23 à +32 %), d'un cadrage adapté à la largeur d'écran et de points de prise calculés à partir des coordonnées de chaque modèle. Le modèle de la caisse mystère conserve son échelle précédente.
+- Main droite stable, main gauche articulée : paumes, quatre doigts, pouce, gants sans doigts, poignets, manche et brassard. Avant-bras alignés entre le poignet et une ancre hors champ, sans allocation de modèles à chaque image.
+- Six phases de recharge à progression continue : lâcher, atteindre, récupérer, insérer, verrouiller, reprendre. Accessoire spécifique tenu dans la paume (tambour, tartine, bande, boule, batterie, etc.), pièces du GLB animées et clics synchronisés. Pourcentage de recharge dans le HUD.
+- Temps, munitions, dégâts, cadence et atouts inchangés. Validation automatisée des positions, de la continuité et du retour à la prise. Le rendu et les éventuelles intersections des doigts restent à contrôler sur iPhone.
+
 ## V2.1.1 — arsenal complet et effets personnalisés
 - Dix modèles GLB : ajout de la mitraillette à bonbons, du fusil à ventouses électriques et du propulseur de gnomes (resp. smg, laser, cowboy). Tous accessibles via le mode arsenal et le parcours normal existant.
 - Dix projectiles visuels distincts : confettis, bonbons, tartines, fusées, boules de bowling, flamants, miel, ondes, ventouses et gnomes. Trajectoires, vitesse visuelle, couleurs, rotation, sons, recul, animation de recharge et pièces mobiles propres à chaque arme.

@@ -39,17 +39,17 @@ const ZFEffects=(()=>{
  function tick(dt,impact){for(let i=active.length-1;i>=0;i--){const f=active[i],p=profiles[f.k];f.t+=dt;const q=Math.min(1,f.t/f.d);f.o.position.copy(f.from).lerp(f.to,q);f.o.position.y+=pathAt(q,p.arc);f.o.quaternion.copy(f.rot);f.o.rotateZ(f.t*p.spin);if(f.t>=f.d){if(impact)impact(f.to,p);dispose(f);active.splice(i,1)}}}
  function clear(){for(const f of active)dispose(f);active.length=0}
  function reloadShape(k){const p=profiles[k];if(!p)return null;return {card:['box',.042,.115,.065],drum:['tube',.10,.075,.10],toast:['box',.105,.075,.035],belt:['tube',.06,.14,.06],ball:['ball',.13,.13,.13],pink:['ball',.09,.13,.09],hive:['ball',.10,.13,.10],cell:['box',.05,.11,.06],battery:['tube',.07,.12,.07],gnome:['cone',.10,.16,.10]}[p.reload]}
- function animateParts(gun,k,shot,reload,dt){const parts=gun.userData.weaponParts||{},r=Math.sin(Math.PI*reload),s=Math.min(1,shot);
+ function animateParts(gun,k,shot,reload,dt){const parts=gun.userData.weaponParts||{},r=Math.sin(Math.PI*reload),s=Math.min(1,shot),seat=reload>.70&&reload<.90?Math.sin((reload-.70)/.20*Math.PI):0;
   const move=(name,axis,v)=>{const a=parts[name];if(a)a.o.position[axis]=a.pos[axis]+v},rot=(name,axis,v)=>{const a=parts[name];if(a)a.o.rotation[axis]=a.rot[axis]+v};
   const spin=(name,axis,v)=>{const a=parts[name];if(a)a.o.rotation[axis]+=dt*v};
-  if(k==='lourd')spin('Rotor','x',s*24);
-  if(k==='smg'){spin('MintDrum','z',s*15);rot('GlobeLid','z',r*.6)}
-  if(k==='pistol')spin('Drum','x',s*12);
-  if(k==='pompe'){rot('Lever','z',-.6*s-.8*r);move('Toast_1','y',.15*s);move('Toast_2','y',.11*s)}
+  if(k==='lourd'){spin('Rotor','x',s*24);move('Belt','y',-.19*r);rot('Belt','z',.20*r)}
+  if(k==='smg'){spin('MintDrum','z',s*15);rot('GlobeLid','z',r*.95);move('GlobeLid','y',r*.10)}
+  if(k==='pistol'){spin('Drum','x',s*12);move('Drum','z',-.13*r)}
+  if(k==='pompe'){rot('Lever','z',-.6*s-.8*seat);move('Toast_1','y',.15*s+.14*r);move('Toast_2','y',.11*s+.12*r)}
   if(k==='sniper')move('BowlingBall','x',-.15*s-.13*r);
-  if(k==='gros')move('Flamingo_Main','x',-.12*s);
+  if(k==='gros'){move('Flamingo_Main','x',-.12*s-.09*r);move('Flamingo_Main','y',.11*r)}
   if(k==='frelon')rot('Hive','x',.1*Math.sin(s*9)+r*.3);
-  if(k==='eventail'){move('Chain_Top','x',.027*Math.sin(s*22));move('Chain_Bottom','x',-.027*Math.sin(s*22))}
+  if(k==='eventail'){move('Chain_Top','x',.027*Math.sin(s*22));move('Chain_Bottom','x',-.027*Math.sin(s*22));move('Belt','y',-.12*r)}
   if(k==='laser'){move('MainPlunger','x',-.14*s);move('AuxPlunger','x',-.07*s);move('Battery','y',-.12*r)}
   if(k==='cowboy'){move('BowString','x',-.16*s);move('Gnome_1','y',.08*r);move('Gnome_2','y',.08*r)}
  }
