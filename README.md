@@ -2,6 +2,19 @@
 
 Branche expérimentale. La branche main reste la version publique stable.
 
+## V2.3.0 — nouveaux personnages GLB
+- Trois types ordinaires : livreur de pizza, touriste en vacances, clown forain ; alternance à l’apparition sur les trois cartes.
+- Boss alternés à chaque manche de boss : mascotte éventrée et directeur du supermarché. Santé, cadence, dégâts et règles existantes conservés.
+- Animations originales Idle/Walk ou Skate/Attack/Hit ; Special en variante visuelle toutes les trois attaques des boss.
+- Maximum de cinq modèles ordinaires détaillés et une place réservée au boss ; anciens modèles en secours ou au-delà du budget. Géométries, textures et clips partagés, squelette individuel.
+- Chargement asynchrone, proportions adaptées aux hitboxes existantes, animation distante moins fréquente.
+
+## V2.2.1 — déplacements continus
+- Poursuite directe lorsque le sol est dégagé, raccourcis vérifiés sur plusieurs cases, arrondis par inertie et évitement local avec côté mémorisé.
+- Les champs de navigation existants restent la référence pour les portes, barricades, niveaux et escaliers ; dégagement des trajectoires avec rayon et hauteur.
+- Vitesse d’animation filtrée et transitions Skate/Idle stabilisées ; orientation des zombies en approche extérieure liée au déplacement réel.
+- Aucune modification du nombre de zombies, des dégâts ou des armes.
+
 ## V2.2.0 — prototype livreur de pizza
 - Modèle original GLB animé : squelette individuel, animations Idle/Skate/Attack, texture et géométrie partagées.
 - Jusqu’à cinq livreurs simultanés sur les trois cartes, zombies classiques conservés au-delà ; boss inchangés.

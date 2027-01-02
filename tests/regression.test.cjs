@@ -180,6 +180,100 @@ test('pizza courier chooses motion from actual movement, attacking and barricade
  assert.equal(Z.state(z,3),'Skate');z.walkSpeed=0;assert.equal(Z.state(z,3),'Idle');z.a=1;assert.equal(Z.state(z,.4),'Attack');
  Object.assign(z,{out:true,a:0,wx:0,wz:0,dx:1,dz:0,x:.65});assert.equal(Z.state(z,3),'Attack');z.rise=.5;assert.equal(Z.state(z,3),'Idle');
  for(const p of ['maps/funfair.html','maps/manor.html','maps/carnival.html']){
-  const s=read(p);assert.ok(s.includes('zombie-models.js?v=2.2.0'));assert.ok(s.includes('ZFZombies.request()'));assert.ok(s.includes('ZFZombies.release(m)'));assert.ok(s.includes('!z.boss&&z.rise<1'));assert.ok(s.includes('if(ZFZombies.update(z,d,dt))return;'));assert.ok(s.includes('rigZombie(m);S.add(m)'));
+  const s=read(p);assert.ok(s.includes('zombie-models.js?v=2.3.0'));assert.ok(s.includes('ZFZombies.request()'));assert.ok(s.includes('ZFZombies.release(m)'));assert.ok(s.includes('z.rise<1||z.boss'));assert.ok(s.includes('if(ZFZombies.update(z,d,dt))return;'));assert.ok(s.includes('rigZombie(m);S.add(m)'));
+ }
+});
+
+function makeNavGrid(rows,props=[]){
+ const Nav=require('../assets/zombie-navigation.js'),h=rows.length,w=rows[0].length;
+ const free=(x,z,window=false)=>rows[Math.floor(z)]?.[Math.floor(x)]==='.'||(window&&rows[Math.floor(z)]?.[Math.floor(x)]==='W');
+ const depth=(x,z,r)=>props.reduce((d,[px,pz,a,b])=>Math.max(d,Math.min(a+r-Math.abs(x-px),b+r-Math.abs(z-pz))),0);
+ let field={},p={};
+ const E={height:()=>0,playerHeight:()=>0,depth,inWindow:(x,z)=>[-.23,.23].some(a=>[-.23,.23].some(b=>rows[Math.floor(z+b)]?.[Math.floor(x+a)]==='W')),
+  walk(x,z,y,r,ww,old){return [-r,r].every(a=>[-r,r].every(b=>free(x+a,z+b,ww)))&&depth(x,z,r)<=old+.0001?0:null},
+  field:()=>field,node:(x,z)=>({x:Math.floor(x)+.5,z:Math.floor(z)+.5,y:0,key:[Math.floor(x),Math.floor(z)]}),
+  next(n){let low=field[n.key]??Infinity,out=null;for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const x=n.key[0]+a,z=n.key[1]+b,v=field[[x,z]];if(v<low){low=v;out=E.node(x,z)}}return out},cost:n=>field[n.key],reachable:n=>field[n.key]!==undefined};
+ function path(player){p=player;field={};const first=E.node(p.x,p.z),q=[first];field[first.key]=0;for(let i=0;i<q.length;i++){const n=q[i];for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]]){const x=n.x+a,z=n.z+b,t=E.node(x,z);if(free(x,z)&&field[t.key]===undefined){field[t.key]=field[n.key]+1;q.push(t)}}}}
+ function run(start,player,seconds=25){path(player);const z={...start,sp:1.2},trace=[];for(let i=0;i<seconds*60;i++){const goal=Nav.target(z,p,E,1/60);if(goal)Nav.step(z,goal,E,1/60,(o,dx,dz)=>{o.x+=dx;o.z+=dz});trace.push([z.x,z.z]);if(Math.hypot(z.x-p.x,z.z-p.z)<.55)break}return {z,trace,d:Math.hypot(z.x-p.x,z.z-p.z)}}
+ return {E,run,path,Nav};
+}
+test('continuous navigation takes diagonal shortcuts and follows real player coordinates',()=>{
+ const g=makeNavGrid(Array(10).fill('..........'));const a=g.run({x:1.4,z:1.5},{x:7.3,z:6.2});
+ assert.ok(a.d<.55);let diag=0;for(let i=1;i<a.trace.length;i++)if(Math.abs(a.trace[i][0]-a.trace[i-1][0])>.002&&Math.abs(a.trace[i][1]-a.trace[i-1][1])>.002)diag++;
+ assert.ok(diag/a.trace.length>.85);assert.ok(a.trace.length<400);
+});
+test('continuous navigation rounds an L-shaped wall without cutting through corners',()=>{
+ const g=makeNavGrid(['#########','#...#...#','#...#...#','#...#...#','#...#...#','#.......#','#.......#','#########']);
+ const a=g.run({x:2.4,z:2.2},{x:6.3,z:2.4});assert.ok(a.d<.55,JSON.stringify(a.z));
+ assert.ok(a.trace.some(([x,z])=>z>5.2));
+ assert.ok(a.trace.every(([x,z])=>g.E.walk(x,z,0,.2,false,0)!==null));
+});
+test('continuous navigation detours a solid prop and permits leaving a breached window',()=>{
+ const g=makeNavGrid(['#########','#.......#','#.......#','W.......#','#.......#','#.......#','#########'],[[4,3.5,.7,.65]]);
+ const a=g.run({x:1.15,z:3.5,justClimbed:true},{x:7.1,z:3.5});assert.ok(a.d<.55,JSON.stringify(a.z));
+ assert.ok(a.trace.every(([x,z])=>g.E.depth(x,z,.2,0)<.0001));assert.ok(a.trace.some(([x,z])=>Math.abs(z-3.5)>.8));
+ assert.equal(g.Nav.clear(g.E,1.15,3.5,0,.5,3.5,0),false);
+});
+test('lookahead rejects a shortcut to a different floor and all maps use continuous steering',()=>{
+ const Nav=require('../assets/zombie-navigation.js'),E={depth:()=>0,walk:()=>0};assert.ok(!Nav.clear(E,1,1,0,2,2,1.8));
+ for(const p of ['maps/funfair.html','maps/manor.html','maps/carnival.html']){const c=read(p);assert.ok(c.includes('ZFNav.target(z,P,zombieNav,dt)'));assert.ok(c.includes('ZFNav.step(z,goal,zombieNav,dt,move)'));assert.ok(c.includes('zombie-navigation.js?v=2.3.0'));assert.ok(c.includes('z.justClimbed=true'))}
+});
+
+test('actual three map physics: continuous pursuit crosses rooms and both fairground stair flights',()=>{
+ const Nav=require('../assets/zombie-navigation.js');
+ function harness(p){
+  const c=read(p),grid=c.slice(c.indexOf(p.includes('funfair')?'const X=':'const M='),c.indexOf('const $=')),doors=c.match(/DOORS=(\{[^\n]*?\});/)[1],f=c.slice(c.indexOf('const tile='),c.indexOf('function spawn('));
+  return new Function('ZFNav',grid+'\nconst DOORS='+doors+';let P={},Z=[],open={},flow={},flowT=0,crouch=false;\n'+f+`
+  return (start,target)=>{P={...target,roof:false};Object.keys(DOORS).forEach(k=>open[k]=true);path();const z={...start,sp:1.35,rise:1,out:false};for(let t=0;t<2400;t++){const goal=ZFNav.target(z,P,zombieNav,1/60);if(goal)ZFNav.step(z,goal,zombieNav,1/60,move);if(Math.hypot(z.x-P.x,z.z-P.z)<.55&&Math.abs(zy(z)-P.y)<.35)return true}return false}
+  `)(Nav)
+ }
+ const fair=harness('maps/funfair.html');
+ assert.ok(fair({x:30.3,z:13.5,levelY:0},{x:32.5,z:11.5,y:1.8}));
+ assert.ok(fair({x:30.3,z:13.5,levelY:0},{x:38.2,z:11.5,y:3.68}));
+ assert.ok(fair({x:21.5,z:13.5},{x:35.5,z:14.5,y:0}));
+ assert.ok(harness('maps/manor.html')({x:12.5,z:4.5},{x:43.5,z:7.5,y:0}));
+ assert.ok(harness('maps/carnival.html')({x:23.5,z:7.5},{x:11.5,z:11.5,y:0}));
+});
+
+test('all five original GLBs support independent animated skeletons and the expected boss roles',()=>{
+ const W=require('../assets/weapon-models.js'),Z=require('../assets/zombie-models.js');
+ assert.equal(Object.keys(Z.catalog).length,5);assert.equal(Z.MAX,5);assert.equal(Z.MAX_BOSS,1);
+ Z.resetOrder();assert.deepEqual(Array.from({length:6},()=>Z.kind(false,1)),['pizza','touriste','clown','pizza','touriste','clown']);
+ assert.deepEqual([3,6,9,12].map(r=>Z.kind(true,r)),['mascotte','directeur','mascotte','directeur']);
+ for(const [key,spec] of Object.entries(Z.catalog)){
+  const b=fs.readFileSync(path.join(__dirname,'..','assets','zombies',spec.file));
+  const doc=W.decode(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)),j=doc.json;
+  assert.equal(j.skins.length,1);const sk=j.skins[0],ib=W.accessor(doc,sk.inverseBindMatrices);
+  assert.equal(ib.array.length,sk.joints.length*16);assert.ok(ib.array.every(Number.isFinite));
+  const names=j.animations.map(a=>a.name);for(const n of ['Idle',spec.motion,'Attack'])assert.ok(names.includes(n),key+n);
+  if(key!=='pizza')assert.ok(names.includes('Hit'));if(spec.boss)assert.ok(names.includes('Special'));
+  let triangles=0;
+  for(const n of j.nodes)if(n.skin!==undefined)for(const p of j.meshes[n.mesh].primitives){
+   const pos=W.accessor(doc,p.attributes.POSITION),joints=W.accessor(doc,p.attributes.JOINTS_0),weights=W.accessor(doc,p.attributes.WEIGHTS_0),indices=W.accessor(doc,p.indices);
+   assert.equal(joints.array.length,pos.array.length/3*4);assert.equal(joints.array.length,weights.array.length);
+   assert.ok(indices.array.every(i=>i<pos.array.length/3));assert.ok(joints.array.every(i=>i<sk.joints.length));
+   for(let i=0;i<weights.array.length;i+=4)assert.ok(Math.abs(weights.array.slice(i,i+4).reduce((a,b)=>a+b,0)-1)<.001,key);
+   triangles+=indices.array.length/3;
+  }
+  assert.ok(triangles>=15000&&triangles<=22000,key);
+  const props={translation:3,rotation:4,scale:3};
+  for(const a of j.animations)for(const c of a.channels){
+   const s=a.samplers[c.sampler],times=W.accessor(doc,s.input).array,values=W.accessor(doc,s.output).array;
+   assert.ok(sk.joints.includes(c.target.node));assert.ok(times.every((x,i)=>i===0||x>times[i-1]));
+   assert.equal(values.length,times.length*props[c.target.path]);assert.ok(values.every(Number.isFinite));
+   assert.ok(['STEP','LINEAR'].includes(s.interpolation),key);
+  }
+  assert.ok(spec.height>=1.35&&spec.height<=1.45);
+ }
+});
+test('new rig animation switching keeps movement, reacts to hits, and varies boss attacks cosmetically',()=>{
+ const Z=require('../assets/zombie-models.js'),action=()=>({reset(){return this},setEffectiveTimeScale(){return this},setEffectiveWeight(){return this},play(){return this},crossFadeFrom(){return this}});
+ const rig={spec:Z.catalog.mascotte,actions:Object.fromEntries(['Idle','Walk','Attack','Hit','Special'].map(k=>[k,action()])),current:'Idle',elapsed:0,attackCount:0,wasAttack:false,hitHold:0,mixer:{update(){}}};
+ const z={m:{userData:{pizza:rig}},rise:1,out:false,x:0,z:0,a:0,walkSpeed:.8,flinch:0};
+ assert.ok(Z.update(z,3,.016));assert.equal(rig.current,'Walk');
+ z.flinch=.18;Z.update(z,3,.016);assert.equal(rig.current,'Hit');z.flinch=0;Z.update(z,3,.3);assert.equal(rig.current,'Walk');
+ for(let i=1;i<=3;i++){z.a=1;Z.update(z,.5,.016);assert.equal(rig.current,i===3?'Special':'Attack');z.a=0;Z.update(z,1,.4)}
+ for(const p of ['maps/funfair.html','maps/manor.html','maps/carnival.html']){
+  const s=read(p);assert.ok(s.includes('q.modelKind=ZFZombies.kind(!!q.boss,round)'));assert.ok(s.includes('ZFZombies.mount(z.m,spawn.shadowMat,z.modelKind)'));assert.ok(s.includes('q.hp*=5'));assert.ok(s.includes('ZFZombies.resetOrder()'));
  }
 });
