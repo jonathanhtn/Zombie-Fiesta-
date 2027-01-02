@@ -73,20 +73,23 @@ const ZFStudioArt=(()=>{
     const Bk=L.backstage,h=ceiling[id],wide=2*Bk.half,depth=Bk.end-Bk.near,mid=(Bk.end+Bk.near)/2;
     // Full-height, opaque jambs meet the interior walls, with enclosed
     // backstage floor, roof and rear wall; no view into the world void.
-    box(m,X,Y+Bk.bottom/2,Z,1.04,Bk.bottom,.94,ry);
-    box(m,X,Y+(h+Bk.top)/2,Z,1.04,h-Bk.top,.94,ry);
-    const faceX=X-dx*.501,faceZ=Z-dz*.501,a=[faceX+dz*.5,faceZ-dx*.5],b=[faceX-dz*.5,faceZ+dx*.5];
+    // The sill cap owns the entire exposed top surface. Previously the
+    // wall block and brass cap both ended at Bk.bottom, causing z-fighting.
+    const sillH=.10,sillBase=Bk.bottom-sillH;
+    box(m,X,Y+sillBase/2,Z,.956,sillBase,.94,ry);
+    box(m,X,Y+(h+Bk.top)/2,Z,.956,h-Bk.top,.94,ry);
+    const faceX=X-dx*.501,faceZ=Z-dz*.501,a=[faceX+dz*.478,faceZ-dx*.478],b=[faceX-dz*.478,faceZ+dx*.478];
     // Match the wall atlas' vertical UV interval instead of shrinking the
     // entire wall texture into the sill (which repeated the baseboards).
     const facadeBand=(low,high)=>quad(m,[[a[0],Y+low,a[1]],[b[0],Y+low,b[1]],[b[0],Y+high,b[1]],[a[0],Y+high,a[1]]],[0,low/h,.5,low/h,.5,high/h,0,high/h]);
-    facadeBand(0,Bk.bottom);facadeBand(Bk.top,h);
+    facadeBand(0,sillBase);facadeBand(Bk.top,h);
     box(id==='scifi'?iron:dark,faceX-dx*.012,Y+.045,faceZ-dz*.012,1.02,.09,.09,ry);
     box(id==='scifi'?glow('#61bacb'):id==='lobby'?brass:dark,faceX-dx*.012,Y+h-.12,faceZ-dz*.012,1.02,.07,.095,ry);
     for(const d of[-1,1]){
      box(wood,X+dz*d*.55,Y+h/2,Z-dx*d*.55,.14,h,1.04,ry);
      box(stone,X+dx*mid+dz*d*.56,Y+h/2,Z+dz*mid-dx*d*.56,.14,h,depth+.12,ry);
     }
-    box(brass,X,Y+Bk.bottom-.05,Z,1.10,.10,1.04,ry);
+    box(id==='scifi'?steel:id==='western'?wood:stone,X,Y+sillBase+sillH/2,Z,.956,sillH,1.024,ry);
     box(dark,X+dx*mid,Y-.055,Z+dz*mid,wide+.28,.11,depth+.14,ry);
     box(dark,X+dx*mid,Y+h-.045,Z+dz*mid,wide+.28,.12,depth+.14,ry);
     box(stone,X+dx*(Bk.end+.07),Y+h/2,Z+dz*(Bk.end+.07),wide+.28,h,.14,ry);
@@ -203,10 +206,11 @@ const ZFStudioArt=(()=>{
    const [a,b]=L.wallDir(x,z),X=x+.5+a*.28,Z=z+.5+b*.28,Y=H(X,Z),ry=Math.atan2(-a,-b),clue=k==='archive_clue';
    box(iron,X,Y+.63,Z,.75,1.26,.34,ry);box(steel,X,Y+1.29,Z,.84,.13,.40,ry);
    const screen=new T.Mesh(B,new T.MeshBasicMaterial({color:'#bb5536'}));screen.position.set(X-a*.19,Y+.97,Z-b*.19);screen.scale.set(.48,.24,.055);screen.rotation.y=ry;S.add(screen);archiveLamps[k]=screen;
-   sign(clue?'FICHE DE MONTAGE':L.archiveLabels[k],X-a*.205,Y+1.47,Z-b*.205,.92,.21,'#263b42',ry).material.side=T.FrontSide;
+   sign(clue?'DOSSIER TESLA':L.archiveLabels[k]+' · 500 PTS',X-a*.205,Y+1.47,Z-b*.205,.92,.21,'#263b42',ry).material.side=T.FrontSide;
    // Reels, numbered canisters and a small physical button.
    for(const v of[-.19,.19])cyl(brass,X+b*v-a*.22,Y+1.13,Z-a*v-b*.22,.15,.065,.15,ry,Math.PI/2);
    box(dark,X-a*.20,Y+.65,Z-b*.20,.56,.11,.08,ry);
+   if(clue)sign('4 ACTIONS — 500 PTS',X-a*.205,Y+1.73,Z-b*.205,1.1,.23,'#263b42',ry).material.side=T.FrontSide;
    hit(X,Z,a?.17:.38,a?.38:.17,Y,1.33);
   }
   let teslaPreview=null,previewRequested=false;

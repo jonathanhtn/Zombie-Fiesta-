@@ -69,8 +69,8 @@ test('eleven GLB models contain supported indexed geometry and embedded textures
 test('all maps load the same lazy GLB library with request guard and fallback weapon geometry',()=>{
  for(const p of ['maps/funfair.html','maps/manor.html','maps/carnival.html']){
   const c=read(p);
-  assert.ok(c.includes('../assets/weapon-models.js?v=2.2.0'));
-  assert.ok(c.includes('ZFWeapons.mount(w.k,gun,gun===mainGun)'));
+  assert.ok(c.includes('../assets/weapon-models.js?v=2.3.1'));
+  assert.ok(c.includes('ZFWeapons.mount(w.k,gun,gun===mainGun,w.up)'));
   assert.ok(c.includes('gun.userData.ticket===ticket'));
   assert.ok(c.includes('P.guns[P.cur]===w'));
   assert.ok(c.includes("if(w.k=='smg'){candy("));
@@ -435,25 +435,25 @@ test('Studio shooting retains closed-door and ordinary wall occlusion',()=>{
 });
 test('Studio archive clue is shuffled per game, errors reset progress, and reward can be saved',()=>{
  const a=studio.createArchive(()=>0),b=studio.createArchive(()=>.99);
- assert.notDeepEqual(a.order,b.order);assert.equal(new Set(a.order).size,3);
+ assert.notDeepEqual(a.order,b.order);assert.equal(new Set(a.order).size,4);
  assert.equal(a.search(),false);assert.equal(a.take(),false);
  assert.equal(a.clue,false);assert.equal(a.read(),a.order.map(k=>studio.archiveLabels[k]).join(' → '));assert.equal(a.clue,true);
  assert.equal(a.press(a.order[0]),'correct');assert.equal(a.press(a.order[0]),'wrong');assert.equal(a.progress,0);
- assert.equal(a.press(a.order[0]),'correct');assert.equal(a.press(a.order[1]),'correct');assert.equal(a.press(a.order[2]),'unlocked');
+ assert.equal(a.press(a.order[0]),'correct');assert.equal(a.press(a.order[1]),'correct');assert.equal(a.press(a.order[2]),'correct');assert.equal(a.press(a.order[3]),'unlocked');
  assert.equal(a.search(),true);assert.equal(a.search(),false);assert.equal(a.claimed,false);
  a.defer();assert.equal(a.deferred,true);assert.equal(a.take(),false);
  a.reopen();assert.equal(a.take(),true);assert.equal(a.take(),false);assert.equal(a.claimed,true);
  assert.equal(b.progress,0);assert.equal(b.searched,false);
- assert.equal(studio.items.filter(i=>i[2].startsWith('archive_')).length,4);
+ assert.equal(studio.items.filter(i=>i[2].startsWith('archive_')).length,5);
 });
 test('Studio archive actions do not claim on search, and return leaves puzzle state intact',()=>{
  const s=read('maps/studio.html'),fragment=s.slice(s.indexOf('function leaveSecret'),s.indexOf("if(k=='part')"));
- const r=new Function('L',`let P={x:12,z:39.8,y:0,vy:0,pts:0,guns:[{}],cur:0},secret=30,secretReturn={x:12,z:30},flowT=0,archive=L.createArchive(()=>0),IT=L.items,H=L.height,studio={updateArchive(){}},given=0;function say(){}function give(k){given++} `+fragment+`}return null} return {state:()=>({P,archive,given,secret}),leaveSecret,near,place(k){const[x,z]=IT.find(i=>i[2]===k);P.x=x+.5;P.z=z+.5;P.y=H(P.x,P.z)},enter(){secret=30;secretReturn={x:12,z:30}}}`)(studio);
+ const r=new Function('L',`let P={x:12,z:39.8,y:0,vy:0,pts:2000,guns:[{}],cur:0},secret=30,secretReturn={x:12,z:30},flowT=0,archive=L.createArchive(()=>0),IT=L.items,H=L.height,studio={updateArchive(){}},given=0;function say(){}function give(k){given++} const buy=(n,c,f)=>({t:n+' ('+c+')',f:()=>{if(P.pts>=c){P.pts-=c;f()}}}); `+fragment+`}return null} return {state:()=>({P,archive,given,secret}),leaveSecret,near,place(k){const[x,z]=IT.find(i=>i[2]===k);P.x=x+.5;P.z=z+.5;P.y=H(P.x,P.z)},enter(){secret=30;secretReturn={x:12,z:30}}}`)(studio);
  r.place('archive_clue');r.near().f();const a=r.state().archive;
  for(const k of a.order){r.place(k);r.near().f()}
  r.place('reward');r.near().f();assert.equal(r.state().given,0);
  r.near().defer();r.leaveSecret();r.enter();r.place('reward');assert.equal(r.near().t,'Rouvrir le coffre Tesla');r.near().f();r.near().f();
- assert.equal(r.state().given,1);assert.equal(r.state().P.pts,500);assert.equal(r.near().f,undefined);
+ assert.equal(r.state().given,1);assert.equal(r.state().P.pts,0);assert.equal(r.near().f,undefined);
 });
 
 test('Studio coffee shortcut joins the sets independently and preserves alternate return route',()=>{
@@ -477,14 +477,14 @@ test('Studio coffee scenery and minimap include the new area without changing th
  assert.ok(art.includes("['lobby','scifi','edit','secret','cafe','service']"));
  assert.ok(art.includes('hit(cx,cz,2.16,.72,0,1.48)'));
  assert.ok(game.includes("cafe:'#e9be6d99',service:'#c2d7b077'"));
- assert.ok(game.includes('studio-layout.js?v=3.0.4'));
+ assert.ok(game.includes('studio-layout.js?v=3.0.5'));
 });
 
-test('Studio puzzle requires the lobby clue and actions in three different rooms',()=>{
+test('Studio puzzle requires the secret archive clue and actions in four different rooms',()=>{
  const a=studio.createArchive(()=>.5),items=studio.items;
  assert.equal(a.press(a.order[0]),'clue');assert.equal(a.progress,0);
- assert.equal(items.find(i=>i[2]==='archive_clue')[4],'lobby');
- assert.deepEqual(new Set(items.filter(i=>i[2] in studio.archiveLabels).map(i=>i[4])),new Set(['western','scifi','edit']));
+ assert.equal(items.find(i=>i[2]==='archive_clue')[4],'secret');
+ assert.deepEqual(new Set(items.filter(i=>i[2] in studio.archiveLabels).map(i=>i[4])),new Set(['western','scifi','edit','court']));
  a.read();for(const k of a.order)a.press(k);assert.ok(a.unlocked);assert.ok(a.search());a.defer();assert.equal(a.take(),false);a.reopen();assert.ok(a.take());
 });
 test('Studio bench has five unique physical components and armor absorbs only available protection',()=>{
@@ -504,7 +504,7 @@ test('Studio clearance field routes around rotated caravans, honors gates and fi
  assert.equal(nav.cost(n),0);const safe=nav.rescue(4,5,0,()=>true);assert.ok(safe&&nav.reachable(safe));assert.equal(F.obstacleDepth(ob,safe.x,safe.z,.22,0),0);
 });
 test('Studio barricade facade uses wall UV height rather than squeezed box texture',()=>{
- const a=read('assets/studio-scenery.js');assert.ok(a.includes('facadeBand(0,Bk.bottom)'));assert.ok(a.includes('low/h,.5,low/h,.5,high/h'));assert.ok(a.includes('facadeBand(Bk.top,h)'));
+ const a=read('assets/studio-scenery.js');assert.ok(a.includes('facadeBand(0,sillBase)'));assert.ok(a.includes('low/h,.5,low/h,.5,high/h'));assert.ok(a.includes('facadeBand(Bk.top,h)'));
 });
 
 test('Studio north cafe has only the two independent set accesses and negative coordinates route correctly',()=>{
@@ -523,4 +523,49 @@ test('Studio north cafe has only the two independent set accesses and negative c
  for(const [x,z] of [[13,23],[55,23],[34,-7],[7,7],[62,7]]){const p=n.node(x,z,L.height(x,z));assert.ok(n.reachable(p));assert.ok(Math.hypot(p.x-x,p.z-z)<.6)}
  assert.ok(!n.reachable(n.node(34,3,L.height(34,3))));
  n.update({x:34,z:-7},{F:false,G:false});assert.ok(!n.reachable(n.node(13,23,L.height(13,23))));assert.ok(n.reachable(n.node(34,-7,0)));
+});
+
+test('Studio pays exactly 500 points per archive action including mistakes; clues and claiming are free',()=>{
+ const s=read('maps/studio.html'),fragment=s.slice(s.indexOf('function leaveSecret'),s.indexOf("if(k=='part')")),buy=s.slice(s.indexOf('const buy='),s.indexOf('function give('));
+ const r=new Function('L',`let P={x:12,z:39.8,y:0,vy:0,pts:2499,guns:[{}],cur:0},secret=30,secretReturn={x:12,z:30},flowT=0,archive=L.createArchive(()=>0),IT=L.items,H=L.height,studio={updateArchive(){}},given=0;function say(){}function give(){given++} `+buy+fragment+`}return null} return {state:()=>({P,archive,given}),near,place(k){const[x,z]=IT.find(i=>i[2]===k);P.x=x+.5;P.z=z+.5;P.y=H(P.x,P.z)}}`)(studio);
+ const {P,archive:a}=r.state();r.place(a.order[0]);assert.equal(r.near().f,undefined);r.place('archive_clue');r.near().f();assert.equal(P.pts,2499);
+ r.place(a.order[1]);r.near().f();assert.equal(P.pts,1999);assert.equal(a.progress,0);
+ for(const k of a.order.slice(0,3)){r.place(k);r.near().f()}assert.equal(P.pts,499);assert.equal(a.progress,3);
+ r.place(a.order[3]);r.near().f();assert.equal(a.progress,3);assert.equal(P.pts,499);
+ P.pts++;r.near().f();assert.equal(a.progress,4);assert.equal(P.pts,0);
+ r.near().f?.();assert.equal(P.pts,0);r.place('reward');r.near().f();r.near().f();assert.equal(r.state().given,1);assert.equal(P.pts,0);
+});
+test('all maps stop firing at zero, reload from actual reserve, and switch only to a usable weapon',()=>{
+ for(const file of ['studio','funfair','carnival','manor']){
+  const s=read('maps/'+file+'.html'),head=s.slice(s.indexOf('function shoot()'),s.indexOf('w.a--;',s.indexOf('function shoot()')));
+  const run=new Function('guns',`let P={guns,cur:0,rl:0},GUNS={pistol:[],smg:[]},cd=0,drinkT=0,shots=0,clicks=0,reloads=0,messages=[];function reload(){reloads++}function swap(){P.cur^=1}function say(t){messages.push(t)}function combatSound(){clicks++}`+head+`w.a--;shots++} return {shoot(){cd=0;shoot()},state:()=>({P,shots,clicks,reloads,messages})}`);
+  const dry=run([{k:'pistol',a:1,r:0}]);for(let i=0;i<10;i++)dry.shoot();assert.equal(dry.state().shots,1,file);assert.equal(dry.state().P.guns[0].a,0);assert.equal(dry.state().clicks,9);
+  const reserve=run([{k:'pistol',a:0,r:3}]);reserve.shoot();assert.equal(reserve.state().reloads,1);assert.equal(reserve.state().shots,0);
+  const two=run([{k:'pistol',a:0,r:0},{k:'smg',a:1,r:0}]);two.shoot();two.shoot();two.shoot();assert.equal(two.state().P.cur,1);assert.equal(two.state().shots,1);assert.equal(two.state().P.guns[1].a,0);
+ }
+});
+test('upgrades cost 3000 per level, cancel pending reloads and stop after two levels',()=>{
+ assert.equal(studio.items.find(i=>i[2]==='up')[3],3000);
+ for(const file of ['studio','funfair','carnival','manor']){
+  const s=read('maps/'+file+'.html'),start=s.indexOf("if(k=='up')return w.up"),end=s.indexOf('});',s.indexOf("say('Arme améliorée",start))+3;
+  const stmt=s.slice(start,end);const run=new Function(`let P={pts:6000,rl:1},w={k:'pistol',up:false,a:0,r:0},GUNS={pistol:[0,0,0,8,64]},c=3000,k='up';function say(){}const buy=(n,c,f)=>({t:n,f:()=>{if(P.pts>=c){P.pts-=c;f()}}});function near(){`+stmt+`}return {P,w,near}`)();
+  run.near().f();assert.equal(run.w.up,1);assert.equal(run.P.pts,3000);assert.equal(run.P.rl,0);run.near().f();assert.equal(run.w.up,2);assert.equal(run.P.pts,0);assert.equal(run.near().f,undefined);assert.equal(run.w.a,16);
+ }
+});
+
+test('weapon upgrades cache independent cosmetic materials, keeping transparent glass and originals intact',()=>{
+ const W=require('../assets/weapon-models');
+ class Color{constructor(v){this.v=v}lerp(c,t){this.v=[this.v,c.v,t];return this}getHex(){return this.v}copy(c){this.v=c.v;return this}}
+ class Mat{constructor(){this.color=new Color('base');this.emissive=new Color(0);this.metalness=.1;this.roughness=.8;this.transparent=false}clone(){const out=new Mat;out.color=new Color(this.color.v);out.emissive=new Color(this.emissive.v);return out}}
+ const previous=global.THREE;global.THREE={Color};
+ try{const base=new Mat,one=W.upgradedMaterial(base,1),two=W.upgradedMaterial(base,2);assert.notEqual(one,base);assert.notEqual(two,one);assert.equal(base.color.v,'base');assert.equal(W.upgradedMaterial(base,1),one);assert.notDeepEqual(one.color.v,two.color.v);assert.ok(two.metalness>one.metalness);const glass=new Mat;glass.transparent=true;assert.equal(W.upgradedMaterial(glass,2),glass)}finally{global.THREE=previous}
+});
+test('Studio distinguishes trap buttons and power handles and removes the overlapping sill top',()=>{
+ const s=read('maps/studio.html'),a=read('assets/studio-scenery.js');
+ assert.ok(s.includes("faceSign(G,'PIÈGE · 1000 PTS'"));assert.ok(s.includes("faceSign(G,'COURANT'"));
+ assert.ok(s.includes('powerHandles.push'));assert.ok(s.includes('fixtureLED.push'));
+ assert.ok(a.includes('const sillH=.10,sillBase=Bk.bottom-sillH'));
+ assert.ok(a.includes('Y+sillBase/2,Z,.956,sillBase,.94'));assert.ok(a.includes('Y+sillBase+sillH/2,Z,.956,sillH,1.024'));
+ assert.ok(!a.includes('Y+Bk.bottom-.05'));
+ assert.ok(s.includes('archive.clue?(secret>0?archive.order.map')); 
 });

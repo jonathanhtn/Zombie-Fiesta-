@@ -54,13 +54,24 @@ const ZFWeapons=(()=>{
   }
   // The models point along +X in glTF; the FPS camera points along -Z.
   function placement(info,box,bodyY){const s=info.length/(box.max.x-box.min.x);return {scale:s,z:info.back+box.min.x*s,y:-.02-bodyY*s,tip:info.back-info.length,tipY:-.02+(info.muzzleY-bodyY)*s}}
-  function mount(k,parent,firstPerson=false){
+  // Cache cosmetic variants per original material; never modify shared GLBs.
+  const upgradeCache=new WeakMap();
+  function upgradedMaterial(mat,level){
+    if(!level||mat.transparent||!mat.color)return mat;
+    let variants=upgradeCache.get(mat);if(!variants){variants={};upgradeCache.set(mat,variants)}
+    if(!variants[level]){const m=mat.clone(),tint=new THREE.Color(level===2?'#55e4f0':'#e9b55c');m.color.lerp(tint,level===2?.24:.16);
+      m.metalness=Math.min(.85,(m.metalness||0)+(level===2?.18:.10));m.roughness=Math.max(.24,(m.roughness||.8)-(level===2?.12:.07));
+      if(m.emissive&&m.emissive.getHex()===0){m.emissive.copy(tint);m.emissiveIntensity=level===2?.08:.035}variants[level]=m}
+    return variants[level];
+  }
+  function mount(k,parent,firstPerson=false,level=0){
     const model=caches.get(k),info=catalog[k];if(!model)return false;
     const o=model.root.clone(true),p=(firstPerson&&typeof ZFView!=='undefined'&&ZFView.modelPlacement(k,info,model.box,model.bodyY))||placement(info,model.box,model.bodyY);parent.userData.viewPlacement=p;
+    if(level)o.traverse(n=>{if(n.isMesh)n.material=Array.isArray(n.material)?n.material.map(m=>upgradedMaterial(m,level)):upgradedMaterial(n.material,level)});
     o.rotation.y=Math.PI/2;o.scale.setScalar(p.scale);o.position.set(0,p.y,p.z);parent.add(o);
     parent.userData.tip=p.tip;parent.userData.tipY=p.tipY;parent.userData.rotor=o.getObjectByName('Rotor');
     const parts={};for(const name of ['Rotor','MintDrum','Drum','Lever','Toast_1','Toast_2','MainPlunger','AuxPlunger','BowString','Gnome_1','Gnome_2','BowlingBall','Flamingo_Main','Hive','Chain_Top','Chain_Bottom','Battery','GlobeLid','Belt','CandyBalls','Bow','BowlingPin']){const part=o.getObjectByName(name);if(part)parts[name]={o:part,pos:part.position.clone(),rot:part.rotation.clone(),scale:part.scale.clone()}}parent.userData.weaponParts=parts;return true;
   }
-  return {catalog,decode,accessor,visibleNode,placement,request,mount,ready:k=>caches.has(k)};
+  return {catalog,decode,accessor,visibleNode,placement,request,mount,upgradedMaterial,ready:k=>caches.has(k)};
 })();
 if(typeof module!=='undefined')module.exports=ZFWeapons;

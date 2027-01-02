@@ -2,6 +2,13 @@
 
 Branche expérimentale. La branche main reste la version publique stable.
 
+## V3.0.5 — énigme payante, armement et corrections visuelles
+- Studio Alpha : dossier Tesla dans les archives, quatre consoles (caméra, son, projection, montage), 500 points par tentative, ordre aléatoire et réinitialisation en cas d'erreur. Récompense unique, sans bonus de points ; choix de la prendre plus tard conservé.
+- Disjoncteurs jaunes à levier et voyants d'état ; stations de piège rouges à bouton rond et étiquette spécifique.
+- Munitions : tir bloqué sans cartouche ni réserve sur les quatre cartes ; clic à vide, rechargement réel et changement automatique seulement vers une arme utilisable.
+- Amélioration à 3000 points chacun des deux niveaux, avec recharge et finition bronze puis cyan métallique des GLB ; profils de dégâts/capacité existants conservés.
+- Appuis de barricade reconstruits avec une seule surface supérieure d'appui, sans faces coplanaires exposées. Contrôle du rendu sur iPhone encore nécessaire.
+
 ## V3.0.4 — passage indépendant des coulisses nord
 - Couloir et salle de pause déplacés au nord, longeant l'arrière de la billetterie sans y communiquer : accès entre Western et Station Zéro uniquement, avec deux portes de 750 points.
 - Ancien passage sud retiré, liaison cour/cimetière rétablie. Éclairage et fléchage déplacés ; mobilier et ambiance café conservés.

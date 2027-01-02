@@ -54,9 +54,9 @@ const ZFStudioLayout=(()=>{
   [60,28,'scifi','stam',2000],[55,31,'scifi','lev',0],[61,18,'scifi','trap',1000],
   [28,27,'court','box',950],[40,27,'court','hp',2500],[28,17,'court','bench',0],
   [35,44,'cemetery','fast',3000],[28,40,'cemetery','lev',0],
-  [47,37,'edit','up',5000],[49,41,'edit','trap',1000],
+  [47,37,'edit','up',3000],[49,41,'edit','trap',1000],
   [12,31,'western','hatch',0],[12,44,'secret','reward',0],
-  [32,3,'lobby','archive_clue',0],[10,28,'western','archive_camera',0],[45,37,'edit','archive_cut',0],[59,26,'scifi','archive_project',0]]){const p=fixtureNear(x,z,id);if(p)items.push([...p,k,c,id]);}
+  [10,44,'secret','archive_clue',0],[34,16,'court','archive_sound',500],[10,28,'western','archive_camera',500],[45,37,'edit','archive_cut',500],[59,26,'scifi','archive_project',500]]){const p=fixtureNear(x,z,id);if(p)items.push([...p,k,c,id]);}
  for(const [x,z]of [[31,5],[10,18],[57,17],[36,28],[31,42]])if(tile(x,z)==='.')items.push([x,z,'part',0,zone(x+.5,z+.5)]);
  const spawn={x:34.5,z:3.5,yaw:Math.PI};
  // Ramp leads to a raised editing studio; no stacked navigation surfaces.
@@ -83,8 +83,8 @@ const ZFStudioLayout=(()=>{
   }
   return max;
  }
- const archiveLabels={archive_camera:'CAMÉRA',archive_cut:'MONTAGE',archive_project:'PROJECTION'};
- const archiveLocations={archive_camera:'Western',archive_cut:'Salle de montage',archive_project:'Science-fiction'};
+ const archiveLabels={archive_camera:'CAMÉRA',archive_cut:'MONTAGE',archive_project:'PROJECTION',archive_sound:'SON'};
+ const archiveLocations={archive_camera:'Western',archive_cut:'Salle de montage',archive_project:'Science-fiction',archive_sound:'Cour des caméras'};
  const partNames=['Plaque de protection','Sangle de fixation','Bobine de câble','Boulons et écrous','Engrenage'];
  const partLabels=Object.fromEntries(items.filter(i=>i[2]==='part').map((i,n)=>[i.slice(0,2).join(','),partNames[n]]));
  function absorbArmor(armor,damage){const absorbed=Math.min(Math.max(0,armor||0),damage*.6);return {armor:Math.max(0,(armor||0)-absorbed),damage:damage-absorbed}}
