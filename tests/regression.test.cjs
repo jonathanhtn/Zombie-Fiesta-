@@ -114,13 +114,13 @@ test('all maps use the visual payloads without changing hitscan damage',()=>{
   const c=read(p);assert.ok(c.includes('../assets/weapon-effects.js?v=2.1.2'));assert.ok(c.includes('ZFEffects.launch(S,w.k,from,to)'));assert.ok(c.includes('ZFEffects.tick(dt'));assert.ok(c.includes('ZFEffects.clear()'));assert.ok(c.includes('ZFEffects.animateParts(gun,w.k'));assert.ok(c.includes('hurt(z,G[1]*(1+2*(w.up||0))'));assert.ok(c.includes('cd=G[2]*(P.tap?.67:1)'));
  }
 });
-test('FPS sizing is individual, larger than display model, and grips stay in the mobile view',()=>{
+test('FPS sizing is individual, the starter pistol stays compact, and grips stay in the mobile view',()=>{
  const W=require('../assets/weapon-models'),V=require('../assets/first-person');assert.deepEqual(Object.keys(V.specs).sort(),Object.keys(W.catalog).sort());
  for(const [k,info] of Object.entries(W.catalog)){
   const b=fs.readFileSync(path.join(__dirname,'..','assets','weapons',info.file)),g=W.decode(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)).json,min=[Infinity,Infinity,Infinity],max=[-Infinity,-Infinity,-Infinity];let bodyY=0;
   for(const n of g.nodes){if(!W.visibleNode(n))continue;for(const p of g.meshes[n.mesh].primitives){const a=g.accessors[p.attributes.POSITION],t=n.translation||[0,0,0];for(let i=0;i<3;i++){min[i]=Math.min(min[i],a.min[i]+t[i]);max[i]=Math.max(max[i],a.max[i]+t[i])}if(n.name==='Body')bodyY=(a.min[1]+a.max[1])/2}}
   const bounds={min:{x:min[0]},max:{x:max[0]}},normal=W.placement(info,bounds,bodyY),fps=V.modelPlacement(k,info,bounds,bodyY);
-  assert.ok(fps.scale/normal.scale>=1.2&&fps.scale/normal.scale<=1.35,k);
+  assert.ok(k==='pistol'?fps.scale/normal.scale>=.70&&fps.scale/normal.scale<=.78:fps.scale/normal.scale>=1.2&&fps.scale/normal.scale<=1.35,k);
   assert.ok(Math.abs(fps.z-max[0]*fps.scale-fps.tip)<1e-8,k);
   for(const aspect of [.6,1.3,1.8,2.2]){
    const f=V.framing(k,false,aspect);assert.ok(f.z<-.6&&f.x>0);
@@ -139,6 +139,14 @@ test('six-stage support hand reload is continuous and returns exactly to its gri
 });
 test('all maps mount first-person hands on the weapon, use timed reload sounds and preserve duration',()=>{
  for(const p of ['maps/funfair.html','maps/manor.html','maps/carnival.html']){
-  const c=read(p);assert.ok(c.includes('../assets/first-person.js?v=2.1.2'));assert.ok(c.includes('ZFView.mount(gun,w.k,gun.userData.viewPlacement)'));assert.ok(c.includes('ZFView.animate(gun,reload,cam.aspect)'));assert.ok(c.includes('gun.userData.viewRig=null'));assert.ok(c.includes('reloadToken.visible=!rigged'));assert.ok(c.includes("stage===4?'reloadLock'"));assert.ok(c.includes('P.rl=P.rlTotal=P.fast?.7:1.6'));
+  const c=read(p);assert.ok(c.includes('../assets/first-person.js?v=2.1.3'));assert.ok(c.includes('ZFView.mount(gun,w.k,gun.userData.viewPlacement)'));assert.ok(c.includes('ZFView.animate(gun,reload,cam.aspect)'));assert.ok(c.includes('gun.userData.viewRig=null'));assert.ok(c.includes('reloadToken.visible=!rigged'));assert.ok(c.includes("stage===4?'reloadLock'"));assert.ok(c.includes('P.rl=P.rlTotal=P.fast?.7:1.6'));
  }
+});
+
+test('starter pistol is substantially smaller than all heavy weapons and retains both grips',()=>{
+ const W=require('../assets/weapon-models'),V=require('../assets/first-person');
+ const size=k=>W.catalog[k].length*V.specs[k].factor;
+ assert.ok(size('pistol')<.27);assert.ok(size('pistol')/(.34*1.32)<.60);
+ for(const k of Object.keys(W.catalog).filter(k=>k!=='pistol'))assert.ok(size('pistol')<size(k)*.46,k);
+ assert.ok(V.specs.pistol.left[0]<0&&V.specs.pistol.right[2]>0&&V.specs.pistol.left[2]<0);
 });

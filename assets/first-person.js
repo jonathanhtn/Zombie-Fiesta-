@@ -2,7 +2,7 @@
    Cosmetic only: the game keeps its own ammunition, reload duration and hit detection. */
 const ZFView=(()=>{
  const specs=Object.freeze({
-  pistol:{factor:1.32,hip:.19,low:.135,back:.17,right:[-.17,-.23,.075],left:[.015,-.19,-.075],port:[-.04,.015,-.08],mode:'drum',lift:.08},
+  pistol:{factor:.74,hip:.16,low:.145,back:.10,right:[-.17,-.23,.09],left:[-.10,-.28,-.105],port:[-.04,.015,-.08],mode:'drum',lift:.06},
   smg:{factor:1.29,hip:.19,low:.17,back:.21,right:[-.36,-.23,.085],left:[.16,-.21,-.105],port:[-.21,.47,-.07],mode:'fill',lift:.19},
   pompe:{factor:1.27,hip:.20,low:.16,back:.22,right:[-.39,-.18,.12],left:[.23,-.17,-.14],port:[-.14,.22,-.07],mode:'top',lift:.17},
   lourd:{factor:1.27,hip:.22,low:.145,back:.23,right:[-.33,-.18,.16],left:[.06,-.21,-.19],port:[-.05,-.27,-.11],mode:'belt',lift:.07},
@@ -54,7 +54,7 @@ const ZFView=(()=>{
    case 'gnome':part(g,'tube','#40805d',[0,-.025,0],[.057,.058,.057]);part(g,'ball',skin,[0,.02,0],[.052,.052,.052]);part(g,'cone','#eb554f',[0,.078,0],[.065,.086,.065]);part(g,'cone','#e7e8d8',[0,.005,.023],[.048,.042,.03],[Math.PI,0,0]);break
   }return g;
  }
- function mount(parent,k,placement){const s=specs[k];if(!s||!placement)return false;const root=new THREE.Group();root.name='ZF first person hands';parent.add(root);const right=makeArm(root,1),left=makeArm(root,-1),ammo=makeAmmo(k);left.g.add(ammo);ammo.position.set(.03,.065,.016);ammo.rotation.z=-.35;ammo.visible=false;
+ function mount(parent,k,placement){const s=specs[k];if(!s||!placement)return false;const root=new THREE.Group();root.name='ZF first person hands';parent.add(root);const right=makeArm(root,1),left=makeArm(root,-1),ammo=makeAmmo(k);left.g.add(ammo);if(k==='pistol')ammo.scale.setScalar(.72);ammo.position.set(.03,.065,.016);ammo.rotation.z=-.35;ammo.visible=false;
   parent.userData.viewRig={root,right,left,ammo,k,anchorR:point(placement,s.right),anchorL:point(placement,s.left),port:point(placement,s.port)};return true;
  }
  function segment(mesh,a,b,diam){const T=THREE,d=new T.Vector3().subVectors(b,a),len=Math.max(.001,d.length());mesh.position.copy(a).lerp(b,.5);mesh.scale.set(diam,len,diam);mesh.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize())}

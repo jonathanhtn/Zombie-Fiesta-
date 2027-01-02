@@ -2,6 +2,10 @@
 
 Branche expérimentale. La branche main reste la version publique stable.
 
+## V2.1.3 — proportions du pistolet de départ
+- Pistolet à confettis : longueur FPS de 0,449 à 0,252 unité (-44 %) ; prises des mains rapprochées, accessoire de recharge réduit, cadrage et point de départ des tirs mis à jour.
+- Les neuf autres armes, notamment le modèle GLB de la guitare-tronçonneuse, sont inchangées. Aucun changement de statistiques ni de mécanique.
+
 ## V2.1.2 — ergonomie visuelle FPS et rechargements
 - Les dix armes GLB disposent de proportions FPS individualisées (échelle du modèle +23 à +32 %), d'un cadrage adapté à la largeur d'écran et de points de prise calculés à partir des coordonnées de chaque modèle. Le modèle de la caisse mystère conserve son échelle précédente.
 - Main droite stable, main gauche articulée : paumes, quatre doigts, pouce, gants sans doigts, poignets, manche et brassard. Avant-bras alignés entre le poignet et une ancre hors champ, sans allocation de modèles à chaque image.
