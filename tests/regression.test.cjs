@@ -40,3 +40,52 @@ function z(){return {m:{position:{y:0},rotation:{},scale:{x:1,setScalar(x){this.
 for(let i=0;i<6;i++)fallZombie(z());if(fallen.length!==4||removed!==2)return false;updateFallen(.32);if(fallen.some(f=>f.m.rotation.x>-1))return false;updateFallen(.54);if(fallen.length||removed!==6)return false;fallZombie(z());clearFallen();return fallen.length===0&&removed===7
 `);assert.ok(run(),p);assert.ok(c.includes('P.kills++;fallZombie(z);Z.splice(Z.indexOf(z),1)'));assert.ok(c.includes('clearFallen();miniAt='))}});
 test('landmark posters are against walls, away from interaction fixtures and each other',()=>{for(const p of ['maps/funfair.html','maps/manor.html','maps/carnival.html']){const c=read(p),grid=c.slice(c.indexOf(p.includes('funfair')?'const X=':'const M='),c.indexOf('const $=')),items=c.match(/const IT=\[[^\n]*;/)[0],code=c.slice(c.indexOf('function posterSpots('),c.indexOf('function addScenePosters('));const [M,IT,spots]=new Function(grid+items+code+'return [M,IT,posterSpots()]')();assert.ok(spots.length>=3,p);assert.ok(spots.length<=12);for(const [x,z,a,b] of spots){assert.equal(M[z+b][x+a],'#');assert.equal(M[z][x],'.');assert.ok(IT.every(i=>Math.hypot(i[0]-x,i[1]-z)>=2.5));assert.ok(spots.every(i=>i[0]===x&&i[1]===z||Math.hypot(i[0]-x,i[1]-z)>=7))}}});
+test('seven GLB models contain supported indexed geometry and embedded textures with coherent FPS placement',()=>{
+ const W=require('../assets/weapon-models.js');
+ assert.equal(Object.keys(W.catalog).length,7);
+ for(const [k,info] of Object.entries(W.catalog)){
+  const b=fs.readFileSync(path.join(__dirname,'..','assets','weapons',info.file));
+  const doc=W.decode(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)),g=doc.json;
+  assert.ok(g.images.length&&g.images.every(i=>i.bufferView!==undefined));
+  let triangles=0,minX=Infinity,maxX=-Infinity,bodyY=0;
+  for(const node of g.nodes){
+   const delta=node.translation||[0,0,0];
+   for(const p of g.meshes[node.mesh].primitives){
+    const pos=W.accessor(doc,p.attributes.POSITION),normal=W.accessor(doc,p.attributes.NORMAL),uv=W.accessor(doc,p.attributes.TEXCOORD_0),idx=W.accessor(doc,p.indices);
+    assert.equal(pos.n,3);assert.equal(normal.array.length,pos.array.length);assert.equal(uv.array.length/2,pos.array.length/3);
+    triangles+=idx.array.length/3;assert.ok(idx.array.every(i=>i<pos.array.length/3));assert.ok(pos.array.every(Number.isFinite));
+    const a=g.accessors[p.attributes.POSITION];if(W.visibleNode(node)){minX=Math.min(minX,a.min[0]+delta[0]);maxX=Math.max(maxX,a.max[0]+delta[0])}
+    if(node.name==='Body')bodyY=(a.min[1]+a.max[1])/2;
+   }
+  }
+  assert.ok(triangles>=10000&&triangles<=21000,k);
+  const p=W.placement(info,{min:{x:minX},max:{x:maxX}},bodyY);
+  assert.ok(p.scale>0&&p.tip<-.15&&p.tip>-.5&&Math.abs(p.tipY)<.18,k);
+  assert.ok(Math.abs((p.z-minX*p.scale)-info.back)<1e-8);
+  assert.ok(Math.abs((p.z-maxX*p.scale)-p.tip)<1e-8);
+ }
+ assert.equal(W.visibleNode({name:'ToastFX'}),false);assert.equal(W.visibleNode({name:'Body'}),true);
+});
+test('all maps load the same lazy GLB library with request guard and fallback weapon geometry',()=>{
+ for(const p of ['maps/funfair.html','maps/manor.html','maps/carnival.html']){
+  const c=read(p);
+  assert.ok(c.includes('../assets/weapon-models.js?v=2.1.0'));
+  assert.ok(c.includes('ZFWeapons.mount(w.k,gun)'));
+  assert.ok(c.includes('gun.userData.ticket===ticket'));
+  assert.ok(c.includes('P.guns[P.cur]===w'));
+  assert.ok(c.includes("if(w.k=='smg'){candy("));
+  assert.ok(c.includes('gun.userData.tipY??.015'));
+  assert.ok(c.includes('GUNS[k][0]=v.name'));
+ }
+});
+test('GLB loading failure is cached without breaking the game',async()=>{
+ const W=require('../assets/weapon-models.js');
+ const prev=global.fetch,warning=console.warn;let tries=0;
+ try{global.fetch=async()=>{tries++;return {ok:false,status:404}};console.warn=()=>{};assert.equal(await W.request('pistol'),false);assert.equal(await W.request('pistol'),false);assert.equal(W.ready('pistol'),false);assert.equal(tries,1)}finally{global.fetch=prev;console.warn=warning}
+});
+test('optional arsenal selector is isolated from normal game progression',()=>{
+ assert.ok(read('index.html').includes("'&arsenal=1'"));
+ for(const p of ['maps/funfair.html','maps/manor.html','maps/carnival.html']){
+  const c=read(p);assert.ok(c.includes("get('arsenal')==='1'"));assert.ok(c.includes("if(arsenalTest&&ZFWeapons.catalog[$('arsenalPick').value])"));
+ }
+});

@@ -2,6 +2,13 @@
 
 Branche expérimentale. La branche main reste la version publique stable.
 
+## V2.1.0 — refonte graphique, première étape : armes
+- Sept GLB originaux importés avec textures embarquées : pistolet à confettis, fusil toaster, gatling feu d’artifice, canon bowling, bazooka flamant rose, lance-ruche à miel et guitare-tronçonneuse.
+- Modèles chargés à la demande depuis les fichiers locaux, cache par arme, géométrie de secours si un fichier échoue. Le chargement ne bloque pas la partie et ne remplace pas une arme qui a été entre-temps échangée.
+- Modèles orientés vers la visée, dimensions adaptées à la vue FPS, point de bouche ajusté et rotor de la gatling animé. Les effets statiques nommés FX sont masqués au profit des effets de tir existants.
+- Correspondances provisoires des armes : pistolet/pistol, toaster/pompe, gatling/lourd, bowling/sniper, bazooka/gros, ruche/frelon, guitare/eventail. Les statistiques et mécaniques existantes sont conservées ; les nouvelles armes ne sont pas encore dotées d’effets spécifiques.
+- Les sept fichiers d’origine sont préservés ; environ 20 000 triangles chacun, chargés individuellement (1–2 Mo). Vérifier sur iPhone le cadrage FPS et la fluidité, surtout lors du premier chargement. Le paramètre de lanceur `?arsenal=1` ouvre un choix d’arme de départ, réservé aux essais et absent du mode normal.
+
 ## V2.0.7 — sensations arcade et identité visuelle
 - Trois silhouettes de zombies (forain, mécano, fêtard), réactions amplifiées, animation de chute avant disparition (quatre corps maximum, exclus des collisions et de la manche).
 - Détonations et flashs distincts par type d’arme, particules colorées, cartouche visible et clics de recharge. Sons procéduraux originaux, sans téléchargement audio.
