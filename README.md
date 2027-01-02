@@ -2,6 +2,12 @@
 
 Branche expérimentale. La branche main reste la version publique stable.
 
+## V2.3.3 — livreur de pizza V2
+- Nouveau GLB haute définition par défaut, textures 2048 × 2048, carte de normales et carte ORM (occlusion, rugosité, métal).
+- Comparaison directe : `?pizza=v1` (original), `?pizza=hd` (V2), `?pizza=lod1` (1024), `?pizza=lod2` (512). Le choix reste actif lors des changements de carte.
+- Un seul niveau de détail chargé par session ; ancien GLB en secours si le chargement V2 échoue. Budget de squelettes inchangé ; animations Idle, Skate, Hit, Attack avec contrôleur existant.
+- Aucun changement des statistiques, collisions, armes, boss, cartes ou animations de mort.
+
 ## V2.3.2 — lisibilité et fluidité
 - HUD boss compact, barre de 4 px et avertissement visible seulement pendant le coup.
 - Recherche locale fine et bornée autour du mobilier, récupération en cas de piétinement, trajectoire de dégagement conservée quand le joueur change de case. Même contrôle de collision pour la trajectoire et le mouvement effectif.

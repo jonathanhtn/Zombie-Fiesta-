@@ -180,7 +180,7 @@ test('pizza courier chooses motion from actual movement, attacking and barricade
  assert.equal(Z.state(z,3),'Skate');z.walkSpeed=0;assert.equal(Z.state(z,3),'Idle');z.a=1;assert.equal(Z.state(z,.4),'Attack');
  Object.assign(z,{out:true,a:0,wx:0,wz:0,dx:1,dz:0,x:.65});assert.equal(Z.state(z,3),'Attack');z.rise=.5;assert.equal(Z.state(z,3),'Idle');
  for(const p of ['maps/funfair.html','maps/manor.html','maps/carnival.html']){
-  const s=read(p);assert.ok(s.includes('zombie-models.js?v=2.3.2'));assert.ok(s.includes('ZFZombies.request()'));assert.ok(s.includes('ZFZombies.release(m)'));assert.ok(s.includes('z.rise<1||z.boss'));assert.ok(s.includes('if(ZFZombies.update(z,d,dt))return;'));assert.ok(s.includes('rigZombie(m);S.add(m)'));
+  const s=read(p);assert.ok(s.includes('zombie-models.js?v=2.3.3'));assert.ok(s.includes('ZFZombies.request()'));assert.ok(s.includes('ZFZombies.release(m)'));assert.ok(s.includes('z.rise<1||z.boss'));assert.ok(s.includes('if(ZFZombies.update(z,d,dt))return;'));assert.ok(s.includes('rigZombie(m);S.add(m)'));
  }
 });
 
@@ -336,4 +336,44 @@ test('boss HUD reserves no blank warning row, and attack clips receive time to c
   const s=read(p);assert.ok(s.includes('width:min(28vw,220px)'));assert.ok(s.includes('#bs .bossWarn{display:none'));assert.ok(s.includes('#bs[data-windup="1"] .bossWarn{display:block'));assert.ok(s.includes('zombieNav.walk(nx,nz,y,r,'));
  }
  const z={rise:1,a:.35,walkSpeed:.3};assert.equal(Z.state(z,1),'Attack');z.a=.20;assert.equal(Z.state(z,1),'Skate');
+});
+
+test('all pizza V2 levels preserve skeleton, actual textures and valid animation tracks',()=>{
+ const W=require('../assets/weapon-models.js'),Z=require('../assets/zombie-models.js');
+ const sizes={hd:[29339,2048],lod1:[16599,1024],lod2:[8521,512]};
+ for(const [mode,[tris,res]] of Object.entries(sizes)){
+  const spec=Z.pizzaSpec(mode),b=fs.readFileSync(path.join(__dirname,'..','assets','zombies',spec.file));
+  const doc=W.decode(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)),j=doc.json;
+  assert.equal(j.skins.length,1);const sk=j.skins[0];assert.equal(sk.joints.length,19);
+  assert.deepEqual(j.animations.map(a=>a.name),['Idle','Skate','Hit','Attack']);
+  const pbr=j.materials[0].pbrMetallicRoughness;assert.ok(pbr.baseColorTexture&&pbr.metallicRoughnessTexture&&j.materials[0].normalTexture);
+  assert.equal(j.images.length,3);
+  for(const name of ['normalTexture']){const img=j.images[j.textures[j.materials[0][name].index].source],v=j.bufferViews[img.bufferView],a=new DataView(doc.bin,v.byteOffset||0,v.byteLength);assert.equal(a.getUint32(16),res);assert.equal(a.getUint32(20),res)}
+  assert.equal(j.meshes.reduce((sum,m)=>sum+m.primitives.reduce((n,p)=>n+j.accessors[p.indices].count/3,0),0),tris);
+  for(const n of j.nodes)if(n.skin!==undefined)for(const p of j.meshes[n.mesh].primitives){
+   const joints=W.accessor(doc,p.attributes.JOINTS_0),weights=W.accessor(doc,p.attributes.WEIGHTS_0);
+   assert.ok(joints.array.every(x=>x<sk.joints.length));assert.equal(joints.array.length,weights.array.length);
+   for(let i=0;i<weights.array.length;i+=4)assert.ok(Math.abs(weights.array.slice(i,i+4).reduce((a,b)=>a+b,0)-1)<.002);
+  }
+  for(const a of j.animations)for(const c of a.channels){const s=a.samplers[c.sampler],t=W.accessor(doc,s.input).array;assert.ok(sk.joints.includes(c.target.node));assert.ok(t.every((x,i)=>i===0||x>t[i-1]));assert.ok(W.accessor(doc,s.output).array.every(Number.isFinite))}
+ }
+ assert.equal(Z.pizzaMode('bad'),'hd');assert.equal(Z.pizzaSpec('v1').file,Z.catalog.pizza.file);
+ for(const p of ['maps/funfair.html','maps/manor.html','maps/carnival.html'])assert.ok(read(p).includes('zombie-models.js?v=2.3.3'));
+ assert.ok(read('index.html').includes("['v1','hd','lod1','lod2']"));
+});
+test('V2 loader uses separate color, normal, packed ORM maps and shared UV2; V1 remains matte',async()=>{
+ const W=require('../assets/weapon-models.js'),Z=require('../assets/zombie-models.js');
+ class Geometry{constructor(){this.a={}}setAttribute(k,x){this.a[k]=x}getAttribute(k){return this.a[k]}setIndex(){}computeBoundingBox(){}computeBoundingSphere(){}}
+ class Material{constructor(options){Object.assign(this,options)}clone(){return new Material(this)}}
+ class Track{constructor(name,times,values){Object.assign(this,{name,times,values})}}
+ class Clip{constructor(name,duration,tracks){Object.assign(this,{name,duration,tracks})}}
+ global.ZFWeapons=W;global.THREE={BufferGeometry:Geometry,BufferAttribute:class{},TextureLoader:class{async loadAsync(){return {}}},MeshStandardMaterial:Material,Vector2:class{constructor(x,y){this.x=x;this.y=y}},AnimationClip:Clip,QuaternionKeyframeTrack:Track,VectorKeyframeTrack:Track,sRGBEncoding:3001,LinearEncoding:3000,DoubleSide:2};
+ try{
+  for(const mode of ['v1','hd','lod1','lod2']){
+   const spec=Z.pizzaSpec(mode),b=fs.readFileSync(path.join(__dirname,'..','assets','zombies',spec.file)),doc=W.decode(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength)),m=await Z.load(doc,spec);
+   assert.equal(m.regular.map.encoding,3001);assert.equal(m.skin.skinning,true);
+   if(mode==='v1'){assert.equal(m.regular.normalMap,undefined);assert.equal(m.regular.metalness,0)}
+   else{assert.equal(m.regular.normalMap.encoding,3000);assert.equal(m.regular.aoMap,m.regular.roughnessMap);assert.equal(m.regular.metalnessMap,m.regular.roughnessMap);assert.ok(Math.abs(m.regular.normalScale.x-.63)<.001);assert.ok(m.geometries.flat().every(g=>g.a.uv===g.a.uv2))}
+  }
+ }finally{delete global.THREE;delete global.ZFWeapons}
 });
