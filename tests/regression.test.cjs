@@ -180,7 +180,7 @@ test('pizza courier chooses motion from actual movement, attacking and barricade
  assert.equal(Z.state(z,3),'Skate');z.walkSpeed=0;assert.equal(Z.state(z,3),'Idle');z.a=1;assert.equal(Z.state(z,.4),'Attack');
  Object.assign(z,{out:true,a:0,wx:0,wz:0,dx:1,dz:0,x:.65});assert.equal(Z.state(z,3),'Attack');z.rise=.5;assert.equal(Z.state(z,3),'Idle');
  for(const p of ['maps/funfair.html','maps/manor.html','maps/carnival.html']){
-  const s=read(p);assert.ok(s.includes('zombie-models.js?v=2.3.1'));assert.ok(s.includes('ZFZombies.request()'));assert.ok(s.includes('ZFZombies.release(m)'));assert.ok(s.includes('z.rise<1||z.boss'));assert.ok(s.includes('if(ZFZombies.update(z,d,dt))return;'));assert.ok(s.includes('rigZombie(m);S.add(m)'));
+  const s=read(p);assert.ok(s.includes('zombie-models.js?v=2.3.2'));assert.ok(s.includes('ZFZombies.request()'));assert.ok(s.includes('ZFZombies.release(m)'));assert.ok(s.includes('z.rise<1||z.boss'));assert.ok(s.includes('if(ZFZombies.update(z,d,dt))return;'));assert.ok(s.includes('rigZombie(m);S.add(m)'));
  }
 });
 
@@ -216,7 +216,7 @@ test('continuous navigation detours a solid prop and permits leaving a breached 
 });
 test('lookahead rejects a shortcut to a different floor and all maps use continuous steering',()=>{
  const Nav=require('../assets/zombie-navigation.js'),E={depth:()=>0,walk:()=>0};assert.ok(!Nav.clear(E,1,1,0,2,2,1.8));
- for(const p of ['maps/funfair.html','maps/manor.html','maps/carnival.html']){const c=read(p);assert.ok(c.includes('ZFNav.target(z,P,zombieNav,dt)'));assert.ok(c.includes('ZFNav.step(z,goal,zombieNav,dt,move)'));assert.ok(c.includes('zombie-navigation.js?v=2.3.0'));assert.ok(c.includes('z.justClimbed=true'))}
+ for(const p of ['maps/funfair.html','maps/manor.html','maps/carnival.html']){const c=read(p);assert.ok(c.includes('ZFNav.target(z,P,zombieNav,dt)'));assert.ok(c.includes('ZFNav.step(z,goal,zombieNav,dt,move)'));assert.ok(c.includes('zombie-navigation.js?v=2.3.2'));assert.ok(c.includes('z.justClimbed=true'))}
 });
 
 test('actual three map physics: continuous pursuit crosses rooms and both fairground stair flights',()=>{
@@ -312,4 +312,28 @@ test('all maps resolve combat through the shared module, initialize true boss HP
   `);assert.ok(check(C),p);
   assert.ok(c.includes('q.name=ZFZombies.catalog[q.modelKind].name;q.max=q.hp'));assert.ok(c.includes('id="damageCue"'));assert.ok(c.includes('damageCue=null'));assert.ok(c.includes('zombie-combat.js?v=2.3.1'));assert.ok(c.includes('ZFCombat.fallPose(f)'));assert.ok(c.includes('old.length>=12'));
  }
+});
+
+test('fine recovery backs out of furniture corners instead of oscillating at a blocked tile centre',()=>{
+ const rows=['##########','#........#','#........#','#........#','#........#','#........#','#........#','#........#','##########'];
+ // A U-shaped furniture pocket: the enemy must first move away from the player.
+ const props=[[4.6,4,.35,1.3],[3.3,2.7,1.3,.28],[3.3,5.3,1.3,.28]];
+ const g=makeNavGrid(rows,props),a=g.run({x:3.85,z:4},{x:7.8,z:4},35);
+ assert.ok(a.d<.55,JSON.stringify(a.z));
+ assert.ok(a.trace.some(([x])=>x<1.9),'must back out of the pocket');
+ assert.ok(a.trace.every(([x,z])=>g.E.depth(x,z,.22,0)<.0001));
+});
+test('recovery retries an oscillating zombie even if tiny per-frame movements keep succeeding',()=>{
+ const g=makeNavGrid(Array(10).fill('..........'),[[4,4,.55,.55]]),p={x:7,z:4};g.path(p);
+ const z={x:3,z:4,sp:1.2,navAnchor:{x:3,z:4,t:.89},navRetry:0,navGoal:{x:4,z:4}};
+ const goal=g.Nav.target(z,p,g.E,.02);
+ assert.ok(goal&&z.navDetour?.length);
+ assert.ok(g.Nav.clear(g.E,z.x,z.z,0,goal.x,goal.z,goal.y));
+});
+test('boss HUD reserves no blank warning row, and attack clips receive time to complete',()=>{
+ const Z=require('../assets/zombie-models.js');
+ for(const p of ['maps/funfair.html','maps/manor.html','maps/carnival.html']){
+  const s=read(p);assert.ok(s.includes('width:min(28vw,220px)'));assert.ok(s.includes('#bs .bossWarn{display:none'));assert.ok(s.includes('#bs[data-windup="1"] .bossWarn{display:block'));assert.ok(s.includes('zombieNav.walk(nx,nz,y,r,'));
+ }
+ const z={rise:1,a:.35,walkSpeed:.3};assert.equal(Z.state(z,1),'Attack');z.a=.20;assert.equal(Z.state(z,1),'Skate');
 });

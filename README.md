@@ -2,6 +2,12 @@
 
 Branche expérimentale. La branche main reste la version publique stable.
 
+## V2.3.2 — lisibilité et fluidité
+- HUD boss compact, barre de 4 px et avertissement visible seulement pendant le coup.
+- Recherche locale fine et bornée autour du mobilier, récupération en cas de piétinement, trajectoire de dégagement conservée quand le joueur change de case. Même contrôle de collision pour la trajectoire et le mouvement effectif.
+- Animations GLB : cadence adaptée par type et vitesse réelle, transitions attaque plus rapides, séquences complètes sans boucle involontaire ; mouvements de bras plus amples pour les zombies de secours.
+- Animations de mort, modèles, dégâts et cadence de combat conservés.
+
 ## V2.3.1 — impact et affrontement des boss
 - Indicateur directionnel de dégâts, marqueurs distincts pour le corps, la tête et l’élimination ; recul visuel orienté selon la provenance.
 - Boss : nom et PV exacts, avertissement avant le coup, fenêtre d’esquive ; la portée, la cadence et les dégâts de base sont conservés.

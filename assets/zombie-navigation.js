@@ -2,6 +2,10 @@
    topology fallback only; they are not compulsory movement waypoints. */
 const ZFNav=(()=>{
  const R=.22, STEP=.20, LIMIT=6;
+ // At most one expensive recovery search per simulation frame on mobile.
+ let recoveryBudget=Infinity;
+ function beginFrame(){recoveryBudget=1}
+ function canRecover(){if(recoveryBudget<=0)return false;recoveryBudget--;return true}
  const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
  const turn=(a,b,t)=>a+wrap(b-a)*t;
  function clear(env,x,z,y,tx,tz,ty,r=R,allowWindow=false){
@@ -15,27 +19,38 @@ const ZFNav=(()=>{
    }
    return ty===undefined||Math.abs(h-ty)<=.38;
  }
- // Bounded local search when the topology points through a solid prop.
- // It considers actual clearance rather than changing the global field.
- function detour(z,env,y){
-   const start=env.node(z.x,z.z,y),base=env.cost(start);
-   if(!Number.isFinite(base))return null;
-   const todo=[],seen=new Map(),xi=Math.floor(z.x),zi=Math.floor(z.z);
-   const add=(n,cost,route)=>{const k=n.key.join(',');if(cost>=(seen.get(k)??Infinity))return;seen.set(k,cost);todo.push({n,cost,route})};
-   for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){
-     const n=env.node(xi+a+.5,zi+b+.5,y),d=Math.hypot(n.x-z.x,n.z-z.z);
-     if(d>.08&&Number.isFinite(env.cost(n))&&clear(env,z.x,z.z,y,n.x,n.z,n.y))add(n,d,[n]);
-   }
+ // Fine local lattice for furniture: unlike tile centres, it can find
+ // narrow gaps, temporarily retreat, and route around multi-cell props.
+ // Only used when the ordinary flow cannot make progress.
+ function detour(z,env,y,p){
+   const base=env.cost(env.node(z.x,z.z,y)),py=p?env.playerHeight(p):y;
+   const startX=z.x,startZ=z.z,spacing=.38,reach=11;
+   const queue=[{x:startX,z:startZ,y,i:0,j:0,g:0,route:[]}],seen=new Map([['0,0',0]]);
    let best=null,score=Infinity;
-   for(let count=0;todo.length&&count<65;count++){
-     todo.sort((a,b)=>a.cost-b.cost);const t=todo.shift(),n=t.n,c=env.cost(n);
-     if(t.cost>seen.get(n.key.join(',')))continue;
-     if(c<base-.5&&c+.55*t.cost<score){score=c+.55*t.cost;best=t.route}
-     if(t.cost>6)continue;
-     for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++){
-       if(!a&&!b)continue;const q=env.node(n.x+a,n.z+b,n.y);
-       if(Math.abs(Math.floor(q.x)-xi)>4||Math.abs(Math.floor(q.z)-zi)>4||!Number.isFinite(env.cost(q)))continue;
-       if(clear(env,n.x,n.z,n.y,q.x,q.z,q.y))add(q,t.cost+Math.hypot(a,b),[...t.route,q]);
+   const distance=(x,z)=>p?Math.hypot(p.x-x,p.z-z):0;
+   const initialDistance=distance(startX,startZ);
+   for(let count=0;queue.length&&count<220;count++){
+     queue.sort((a,b)=>a.g-b.g);const n=queue.shift();
+     if(n.g>seen.get(n.i+','+n.j)+1e-6)continue;
+     const c=env.cost(env.node(n.x,n.z,n.y)),d=distance(n.x,n.z);
+     if(n.route.length&&Number.isFinite(c)){
+       if(p&&d<=6&&Math.abs(n.y-py)<.42&&clear(env,n.x,n.z,n.y,p.x,p.z,py)){
+         const rank=n.g+d;
+         if(rank<score){score=rank;best=[...n.route,{x:p.x,z:p.z,y:py}];}
+       }else if(c<base-.5||c===base&&d<initialDistance-.45){
+         const rank=12+c+n.g*.65+d*.1;
+         if(rank<score){score=rank;best=n.route;}
+       }
+     }
+     if(n.g>5.7||n.g>score)continue;
+     for(const [a,b] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){
+       const i=n.i+a,j=n.j+b,k=i+','+j;if(Math.abs(i)>reach||Math.abs(j)>reach)continue;
+       const x=startX+i*spacing,zz=startZ+j*spacing,g=n.g+spacing*Math.hypot(a,b);
+       if(g>=(seen.get(k)??Infinity)-1e-6)continue;
+       const depth=env.depth(n.x,n.z,R,n.y),h=env.walk(x,zz,n.y,R,false,depth);
+       if(h===null||!Number.isFinite(h)||!clear(env,n.x,n.z,n.y,x,zz,h))continue;
+       if(!Number.isFinite(env.cost(env.node(x,zz,h))))continue;
+       seen.set(k,g);queue.push({x,z:zz,y:h,i,j,g,route:[...n.route,{x,z:zz,y:h}]});
      }
    }
    return best;
@@ -62,9 +77,9 @@ const ZFNav=(()=>{
      node=next;
    }
    if(best&&Math.hypot(best.x-z.x,best.z-z.z)>.4)return best;
-   if(env.cost&&first&&(z.navRetry||0)<=0){
-     z.navRetry=.5;
-     const route=detour(z,env,y);
+   if(env.cost&&(z.navRetry||0)<=0&&canRecover()){
+     z.navRetry=.85+Math.abs(z.navLane||0)*.35;
+     const route=detour(z,env,y,p);
      if(route?.length){z.navDetour=route;return route[0]}
    }
    if(best)return best;
@@ -75,10 +90,31 @@ const ZFNav=(()=>{
  function target(z,p,env,dt){
    z.navTime=(z.navTime||0)-dt;z.navRetry=Math.max(0,(z.navRetry||0)-dt);
    const old=z.navGoal;
-   if(z.navField!==env.field())z.navDetour=null;
+   // Measure displacement over time, not just individual frames: a zombie
+   // oscillating at a corner is stuck even if each tiny movement succeeds.
+   if(!z.navAnchor)z.navAnchor={x:z.x,z:z.z,t:0};
+   z.navAnchor.t+=dt;
+   if(z.navAnchor.t>=.9){
+     z.navBlocked=Math.hypot(z.x-z.navAnchor.x,z.z-z.navAnchor.z)<Math.max(.09,z.sp*.22);
+     z.navAnchor={x:z.x,z:z.z,t:0};
+     if(z.navBlocked){z.navDetour=null;z.navGoal=null;z.navHeading=undefined;}
+   }
+   if(z.navBlocked&&z.navRetry<=0&&env.cost&&canRecover()){
+     z.navRetry=1.1+Math.abs(z.navLane||0)*.4;z.navBlocked=false;
+     const route=detour(z,env,env.height(z),p);
+     if(route?.length){z.navDetour=route;z.navTime=0;}
+   }
+   // A changing player tile must not cancel an in-progress escape. Revalidate
+   // each segment, but abandon the route if the target has moved far away.
+   if(z.navDetour?.length){
+     if(!z.navRoutePlayer)z.navRoutePlayer={x:p.x,z:p.z,y:env.playerHeight(p)};
+     if(Math.hypot(p.x-z.navRoutePlayer.x,p.z-z.navRoutePlayer.z)>4||
+       Math.abs(env.playerHeight(p)-z.navRoutePlayer.y)>.6)z.navDetour=null;
+   }
+   if(!z.navDetour?.length)z.navRoutePlayer=null;
    if(z.navDetour?.length){
      const y=env.height(z);
-     while(z.navDetour.length&&Math.hypot(z.navDetour[0].x-z.x,z.navDetour[0].z-z.z)<.25)z.navDetour.shift();
+     while(z.navDetour.length&&Math.hypot(z.navDetour[0].x-z.x,z.navDetour[0].z-z.z)<.13)z.navDetour.shift();
      if(z.navDetour.length){
        for(let i=z.navDetour.length-1;i>=1;i--)if(clear(env,z.x,z.z,y,z.navDetour[i].x,z.navDetour[i].z,z.navDetour[i].y)){z.navDetour.splice(0,i);break}
        const n=z.navDetour[0];
@@ -86,7 +122,7 @@ const ZFNav=(()=>{
        z.navDetour=null;
      }
    }
-   if(!old||z.navTime<=0||z.navField!==env.field()||
+   if(!z.navGoal||!old||z.navTime<=0||z.navField!==env.field()||
       Math.hypot(old.x-z.x,old.z-z.z)<.32){
      z.navGoal=choose(z,p,env);z.navField=env.field();
      z.navTime=.14+(Math.abs(z.navLane||0)*.05);
@@ -119,7 +155,7 @@ const ZFNav=(()=>{
    z.navSpeed=(z.navSpeed??speed)+(speed-(z.navSpeed??speed))*(1-Math.exp(-dt*10));
    const distance=Math.min(d,z.navSpeed*dt);
    // Prefer curved motion; never smooth through a corner or prop.
-   let a=smooth;
+   let a=d<.35?desired:smooth;
    if(!clearAngle(a,distance))a=desired;
    if(!clearAngle(a,distance)){z.navGoal=null;z.navTime=0;z.navSpeed=0;return false}
    const px=z.x,pz=z.z;
@@ -129,6 +165,6 @@ const ZFNav=(()=>{
    else{z.navStuck=(z.navStuck||0)+dt;if(z.navStuck>.25){z.navGoal=null;z.navTime=0;z.navHeading=undefined}}
    return moved>1e-5;
  }
- return {clear,choose,target,step,wrap,detour,LIMIT};
+ return {clear,choose,target,step,wrap,detour,beginFrame,LIMIT};
 })();
 if(typeof module!=='undefined')module.exports=ZFNav;

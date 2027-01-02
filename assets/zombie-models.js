@@ -10,6 +10,8 @@ const ZFZombies=(()=>{
     mascotte:{file:'zombie_mascotte_3d.glb',name:'Mascotte éventrée',height:1.42,source:2.8828,ground:-.01735,motion:'Walk',boss:true},
     directeur:{file:'zombie_directeur_3d.glb',name:'Directeur du supermarché',height:1.42,source:2.40844,ground:-.04008,motion:'Walk',boss:true}
   });
+  // Distinct stride cadence for each character, normalized to world speed.
+  const gait={pizza:{speed:.95,min:.40,max:1.55},touriste:{speed:.78,min:.32,max:1.9},clown:{speed:.83,min:.34,max:1.9},mascotte:{speed:.73,min:.30,max:1.7},directeur:{speed:.80,min:.30,max:1.65}};
   const normal=['pizza','touriste','clown'],models=new Map(),pending=new Map(),broken=new Set();
   let active=0,activeBoss=0,ordinal=0;
   function kind(boss,round){return boss?Math.floor(round/3)%2?'mascotte':'directeur':normal[ordinal++%normal.length]}
@@ -81,9 +83,12 @@ const ZFZombies=(()=>{
     if(hand>=0&&pizza>=0)nodes[hand].attach(nodes[pizza]);
     const mixer=new T.AnimationMixer(root),actions=Object.fromEntries(m.clips.map(c=>[c.name,mixer.clipAction(c)]));
     actions.Idle.play();mixer.update(0);
+    for(const name of ['Attack','Special'])if(actions[name]){
+      actions[name].setLoop(T.LoopOnce,1);actions[name].clampWhenFinished=true;
+    }
     // Source faces +X; the existing enemy controller faces +Z.
     const scale=spec.height/spec.source;root.rotation.y=-Math.PI/2;root.scale.setScalar(scale);root.position.y=-spec.ground*scale;
-    return {root,skeleton,mixer,actions,current:'Idle',elapsed:0,spec,attackCount:0,wasAttack:false,hitHold:0};
+    return {root,skeleton,mixer,actions,current:'Idle',elapsed:0,spec,key:Object.keys(catalog).find(k=>catalog[k]===spec),attackCount:0,wasAttack:false,hitHold:0,pace:1,phase:Math.random()};
   }
   function mount(parent,shadowMaterial,key='pizza'){
     const model=models.get(key),spec=catalog[key];
@@ -100,27 +105,45 @@ const ZFZombies=(()=>{
   function state(z,d){
     const barricade=z.out&&z.climb===undefined&&Math.hypot(z.x-z.wx-z.dx*.65,z.z-z.wz-z.dz*.65)<=.1;
     if(z.rise<1)return 'Idle';
-    if(barricade||z.attackPending>0||z.a>.63||z.out&&z.climb!==undefined)return 'Attack';
+    if(barricade||z.attackPending>0||z.a>(z.boss?.10:.26)||z.out&&z.climb!==undefined)return 'Attack';
     return z.walkSpeed>(['Skate','Walk'].includes(z.m?.userData?.pizza?.current)?.045:.11)?'Skate':'Idle';
   }
   function update(z,d,dt){
     const rig=z.m.userData.pizza;if(!rig)return false;
     const semantic=state(z,d),attacking=semantic==='Attack',motion=rig.spec.motion;
     let next=semantic==='Skate'?motion:semantic;
-    if(attacking&&!rig.wasAttack)rig.attackCount++;
-    rig.wasAttack=attacking;
-    // The exported Specials are cosmetic variations, retaining the original
-    // attack interval and damage. Hit animations never delay movement.
+    // A barricade has its own repeated strike cycle. Never restart an attack
+    // every frame; one complete clip plays for each strike.
+    const barricade=attacking&&z.out&&z.climb===undefined;
+    const newStrike=attacking&&(!rig.wasAttack||barricade&&z.t<(rig.lastBarricadeT??0));
+    if(newStrike)rig.attackCount++;
+    rig.lastBarricadeT=z.t||0;rig.wasAttack=attacking;
     if(attacking&&rig.actions.Special&&rig.attackCount%3===0)next='Special';
     if(!attacking&&z.rise>=1&&rig.actions.Hit){
       if((z.flinch||0)>.13&&rig.current!=='Hit')rig.hitHold=.22;
       rig.hitHold=Math.max(0,rig.hitHold-dt);if(rig.hitHold>0)next='Hit';
     }else rig.hitHold=0;
-    if(next!==rig.current){rig.actions[next].reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play().crossFadeFrom(rig.actions[rig.current],.18,false);rig.current=next}
-    rig.actions[motion].setEffectiveTimeScale(Math.max(.65,Math.min(1.65,(z.walkSpeed||.4)/.75)));
+    if(next!==rig.current||newStrike&&attacking){
+      const action=rig.actions[next],old=rig.actions[rig.current];
+      action.reset().setEffectiveTimeScale(1).setEffectiveWeight(1).play();
+      if(attacking){
+        const length=action.getClip?.().duration||1;
+        const duration=barricade?1.32:rig.spec.boss?.95:.76;
+        action.setEffectiveTimeScale(length/duration);
+      }else if(next===motion&&rig.phase!==undefined){
+        action.time=(action.getClip?.().duration||1)*rig.phase;rig.phase=undefined;
+      }
+      if(old!==action)action.crossFadeFrom(old,attacking?.09:next==='Hit'?.09:.21,false);
+      rig.current=next;
+    }
+    const profile=gait[rig.key]||gait.touriste;
+    const wanted=Math.max(profile.min,Math.min(profile.max,(z.walkSpeed||0)/profile.speed));
+    rig.pace=(rig.pace??wanted)+(wanted-(rig.pace??wanted))*(1-Math.exp(-dt*7));
+    rig.actions[motion].setEffectiveTimeScale(rig.pace);
+    // Refresh all close or attacking rigs every frame; distant walkers only
+    // use the existing lower sampling rate. No extra skeletons or meshes.
     rig.elapsed+=dt;
-    // Keep near enemies smooth; distant models are sampled at a lower rate.
-    if(d<9||rig.elapsed>=.075){rig.mixer.update(rig.elapsed);rig.elapsed=0}
+    if(d<9||attacking||rig.elapsed>=.075){rig.mixer.update(rig.elapsed);rig.elapsed=0}
     return true;
   }
   function release(parent){
