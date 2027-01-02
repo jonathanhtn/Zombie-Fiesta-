@@ -45,13 +45,45 @@ const ZFStudioLayout=(()=>{
   [28,27,'court','box',950],[40,27,'court','hp',2500],[28,17,'court','bench',0],
   [35,44,'cemetery','fast',3000],[28,40,'cemetery','lev',0],
   [47,37,'edit','up',5000],[49,41,'edit','trap',1000],
-  [12,31,'western','hatch',0],[12,44,'secret','reward',0]]){const p=fixtureNear(x,z,id);if(p)items.push([...p,k,c,id]);}
+  [12,31,'western','hatch',0],[12,44,'secret','reward',0],
+  [9,40,'secret','archive_clue',0],[8,42,'secret','archive_camera',0],[15,42,'secret','archive_cut',0],[14,40,'secret','archive_project',0]]){const p=fixtureNear(x,z,id);if(p)items.push([...p,k,c,id]);}
  for(const [x,z]of [[31,5],[10,18],[57,17],[36,28],[31,42]])if(tile(x,z)==='.')items.push([x,z,'part',0,zone(x+.5,z+.5)]);
  const spawn={x:34.5,z:3.5,yaw:Math.PI};
  // Ramp leads to a raised editing studio; no stacked navigation surfaces.
  function height(x,z){const id=zone(x,z);if((id==='edit'||id==='cemetery')&&x>40&&z>33)return Math.max(0,Math.min(1.45,(x-40)*.29));if(id==='western'||id==='cemetery')return .045*(1+Math.sin(x*.71)*Math.cos(z*.54))+.025*Math.sin(x*2+z)*Math.cos(z*1.6);return 0}
  function name(x,z){return rooms.find(r=>r.id===zone(x,z))?.name||'COULISSES'}
  const trapSpecs={};for(const[x,z,k,,id]of items)if(k==='trap'){let [a,b]=wallDir(x,z);trapSpecs[x+','+z]=[x+.5-a*2-1.25,z+.5-b*2-1.25,x+.5-a*2+1.25,z+.5-b*2+1.25,id];}
- return {W,D,rooms,paths,M,DOORS,windows,items,zone,tile,wallDir,height,name,spawn,trapSpecs};
+ // Shared geometry and bullet tunnel: a barricade never becomes a doorway
+ // for the player, but boards are permeable to shots through its opening.
+ const backstage={near:-.5,end:2.5,half:.49,bottom:.44,top:1.90,spawn:2.12};
+ const windowByTile=new Map(windows.map(w=>[w.x+','+w.z,w]));
+ function windowLocal(w,x,z){const a=x-w.x-.5,b=z-w.z-.5;return {depth:a*w.dx+b*w.dz,side:a*w.dz-b*w.dx,base:height(w.x+.5-w.dx,w.z+.5-w.dz)}}
+ function traceShot(x,z,dx,dz,h,open={},prop=()=>false,max=20){
+  let tunnel=null;
+  for(let t=0;t<max;t+=.05){
+   const X=x+dx*t,Z=z+dz*t,Y=h(t),tx=Math.floor(X),tz=Math.floor(Z),c=tile(tx,tz);
+   if(prop(X,Z,Y))return t;
+   if(tunnel){const q=windowLocal(tunnel,X,Z);if(q.depth>backstage.end||Math.abs(q.side)>backstage.half||Y<q.base+(q.depth<=.52?backstage.bottom:0)||Y>q.base+(q.depth<=.52?backstage.top:3.1))return t;continue}
+   if(c==='W'){
+    const w=windowByTile.get(tx+','+tz),q=w&&windowLocal(w,X,Z);
+    if(!w||!q||q.depth>backstage.near+.12||dx*w.dx+dz*w.dz<=0||Math.abs(q.side)>backstage.half||Y<q.base+backstage.bottom||Y>q.base+backstage.top)return t;
+    tunnel=w;continue;
+   }
+   if(c==='#'||c==='X'||(DOORS[c]&&!open[c]))return t;
+  }
+  return max;
+ }
+ const archiveLabels={archive_camera:'CAMÉRA',archive_cut:'MONTAGE',archive_project:'PROJECTION'};
+ function createArchive(random=Math.random){
+  const order=Object.keys(archiveLabels);for(let i=order.length-1;i>0;i--){const j=Math.floor(random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}
+  let progress=0,clue=false,searched=false,claimed=false,deferred=false;
+  return {order,read(){clue=true;return order.map(k=>archiveLabels[k]).join(' → ')},
+   press(k){if(progress===order.length)return 'unlocked';if(k!==order[progress]){progress=0;return 'wrong'}progress++;return progress===order.length?'unlocked':'correct'},
+   search(){if(progress!==order.length||searched)return false;searched=true;return true},
+   take(){if(!searched||claimed||deferred)return false;claimed=true;return true},
+   defer(){if(searched&&!claimed)deferred=true},reopen(){deferred=false},
+   get progress(){return progress},get clue(){return clue},get unlocked(){return progress===order.length},get searched(){return searched},get claimed(){return claimed},get deferred(){return deferred}};
+ }
+ return {W,D,rooms,paths,M,DOORS,windows,items,zone,tile,wallDir,height,name,spawn,trapSpecs,backstage,windowLocal,traceShot,archiveLabels,createArchive};
 })();
 if(typeof module!=='undefined')module.exports=ZFStudioLayout;

@@ -2,6 +2,12 @@
 
 Branche expérimentale. La branche main reste la version publique stable.
 
+## V3.0.1 — fenêtres et énigme des archives
+- Prix des portes sur deux faces orientées vers le joueur, sans texte miroir.
+- Coulisses des 15 barricades entièrement fermées (jambages, plafond et fond). Les zombies approchent dans une alcôve après une apparition légèrement rapprochée. Les tirs passent à travers les planches dans l’ouverture, même quand les barricades sont intactes ; les murs, les portes et les décors bloquent toujours.
+- Archives : lire la fiche de montage, activer les trois consoles dans l’ordre tiré au sort à chaque partie. Une erreur réinitialise la séquence. La fiche et la progression survivent au retour sur le plateau (30 s par visite).
+- Fouiller le coffre déverrouillé révèle le Tesla sans l’équiper. Prendre l’arme ou la conserver pour plus tard ; coffre et récompense uniques, bonus de 500 points uniquement à la prise. Établi Tesla existant inchangé.
+
 ## V3.0.0 — Studio Alpha (première version jouable)
 - Nouvelle carte originale par défaut : entrée ovale, western, station sci-fi, cour des caméras, cimetière et salle de montage, archives secrètes. Le manoir est retiré du menu mais conservé dans les sources. Fête foraine et carnaval toujours disponibles.
 - Architecture et matériaux procéduraux (relief, normales, rugosité, bois, pierre, métal, tapis usé), décors thématiques et enseignes, éclairages colorés, rails, caravanes, soucoupe, fond vert déchiré et accessoires de cinéma. Décors statiques regroupés par matériau et secteur, collisions communes à la navigation.

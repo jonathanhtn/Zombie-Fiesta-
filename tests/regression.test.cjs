@@ -410,3 +410,48 @@ test('Studio editing platform uses an accessible ramp; power and traps follow th
  for(let x=40;x<46;x+=.1)assert.ok(Math.abs(studio.height(x+.1,39)-studio.height(x,39))<.06);
  const s=read('maps/studio.html');assert.ok(s.includes('if(count===3){power=true'));assert.ok(s.includes('if(k==\'up\'&&!power)'));assert.ok(s.includes('secret=30'));assert.ok(s.includes('if(secret>0)continue;'));assert.ok(s.includes('pause=on?60:5'));
 });
+
+test('Studio shots reach every barricade zombie through intact boards but stop at solid alcove walls',()=>{
+ const B=studio.backstage;
+ for(const w of studio.windows){
+  const X=w.x+.5-w.dx*1.6,Z=w.z+.5-w.dz*1.6,base=studio.windowLocal(w,X,Z).base,h=()=>base+1.12;
+  const t=studio.traceShot(X,Z,w.dx,w.dz,h);
+  assert.ok(t>1.6+B.spawn&&t<=1.6+B.end+.051,JSON.stringify(w)+' '+t);
+  const low=studio.traceShot(X,Z,w.dx,w.dz,()=>base+.15),high=studio.traceShot(X,Z,w.dx,w.dz,()=>base+2.25);
+  assert.ok(low<1.6&&high<1.6,'sill and lintel block');
+  const side=studio.traceShot(X+w.dz*.6,Z-w.dx*.6,w.dx,w.dz,h);
+  assert.ok(side<1.6+B.spawn,'side wall blocks');
+  assert.ok(studio.traceShot(X,Z,w.dx,w.dz,h,{},(x,z)=>Math.hypot(x-X,z-Z)>.38)<.45,'scenery still blocks');
+  assert.equal(studio.tile(w.x,w.z),'W');
+ }
+});
+test('Studio shooting retains closed-door and ordinary wall occlusion',()=>{
+ const x=22.5,z=8.5;
+ const shut=studio.traceShot(x,z,1,0,()=>1),open=studio.traceShot(x,z,1,0,()=>1,{A:true});
+ assert.ok(shut<2&&open>shut+2);
+ const s=read('maps/studio.html');
+ assert.ok(s.includes('L.traceShot(P.x,P.z,dx,dz,h,open'));
+ assert.ok(s.includes("(w&&c=='W')")); // only zombie pathing, not player
+});
+test('Studio archive clue is shuffled per game, errors reset progress, and reward can be saved',()=>{
+ const a=studio.createArchive(()=>0),b=studio.createArchive(()=>.99);
+ assert.notDeepEqual(a.order,b.order);assert.equal(new Set(a.order).size,3);
+ assert.equal(a.search(),false);assert.equal(a.take(),false);
+ assert.equal(a.clue,false);assert.equal(a.read(),a.order.map(k=>studio.archiveLabels[k]).join(' → '));assert.equal(a.clue,true);
+ assert.equal(a.press(a.order[0]),'correct');assert.equal(a.press(a.order[0]),'wrong');assert.equal(a.progress,0);
+ assert.equal(a.press(a.order[0]),'correct');assert.equal(a.press(a.order[1]),'correct');assert.equal(a.press(a.order[2]),'unlocked');
+ assert.equal(a.search(),true);assert.equal(a.search(),false);assert.equal(a.claimed,false);
+ a.defer();assert.equal(a.deferred,true);assert.equal(a.take(),false);
+ a.reopen();assert.equal(a.take(),true);assert.equal(a.take(),false);assert.equal(a.claimed,true);
+ assert.equal(b.progress,0);assert.equal(b.searched,false);
+ assert.equal(studio.items.filter(i=>i[2].startsWith('archive_')).length,4);
+});
+test('Studio archive actions do not claim on search, and return leaves puzzle state intact',()=>{
+ const s=read('maps/studio.html'),fragment=s.slice(s.indexOf('function leaveSecret'),s.indexOf("if(k=='part')"));
+ const r=new Function('L',`let P={x:12,z:39.8,y:0,vy:0,pts:0,guns:[{}],cur:0},secret=30,secretReturn={x:12,z:30},flowT=0,archive=L.createArchive(()=>0),IT=L.items,H=L.height,studio={updateArchive(){}},given=0;function say(){}function give(k){given++} `+fragment+`}return null} return {state:()=>({P,archive,given,secret}),leaveSecret,near,place(k){const[x,z]=IT.find(i=>i[2]===k);P.x=x+.5;P.z=z+.5},enter(){secret=30;secretReturn={x:12,z:30}}}`)(studio);
+ r.place('archive_clue');r.near().f();const a=r.state().archive;
+ for(const k of a.order){r.place(k);r.near().f()}
+ r.place('reward');r.near().f();assert.equal(r.state().given,0);
+ r.near().defer();r.leaveSecret();r.enter();r.place('reward');assert.equal(r.near().t,'Rouvrir le coffre Tesla');r.near().f();r.near().f();
+ assert.equal(r.state().given,1);assert.equal(r.state().P.pts,500);assert.equal(r.near().f,undefined);
+});

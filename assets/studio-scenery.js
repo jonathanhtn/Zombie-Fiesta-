@@ -65,13 +65,24 @@ const ZFStudioArt=(()=>{
   for(let z=0;z<L.D;z++)for(let x=0;x<L.W;x++){const c=L.tile(x,z);if(L.DOORS[c]){const X=x+.5,Z=z+.5,Y=H(X,Z),g=new T.Group();g.position.set(X,Y,Z);S.add(g);doorM[c]??=[];doorM[c].push(g);
     const q=(m,w,h,d,px,py,pz,rz=0)=>{const o=new T.Mesh(B,m);o.scale.set(w,h,d);o.position.set(px,py,pz);o.rotation.z=rz;o.castShadow=o.receiveShadow=true;g.add(o);};
     q(wood,.13,2.7,.98,0,1.35,0);for(let i=0;i<4;i++)q(dark,.18,.16,.98,0,.38+i*.63,0);q(brass,.20,.25,.23,0,1.2,0);
-    if(L.tile(x,z-1)!==c){const a=sign(String(L.DOORS[c])+' PTS',X-.09,Y+2.25,Z,.84,.29,'#533226',Math.PI/2),b=sign(String(L.DOORS[c])+' PTS',X+.09,Y+2.25,Z,.84,.29,'#533226',-Math.PI/2);g.attach(a);g.attach(b)}
+    if(L.tile(x,z-1)!==c){const a=sign(String(L.DOORS[c])+' PTS',X-.125,Y+2.25,Z,.84,.29,'#533226',-Math.PI/2),b=sign(String(L.DOORS[c])+' PTS',X+.125,Y+2.25,Z,.84,.29,'#533226',Math.PI/2);a.material.side=b.material.side=T.FrontSide;g.attach(a);g.attach(b)}
    }}
   for(const w of L.windows){let {x,z,dx,dz}=w,X=x+.5,Z=z+.5,Y=H(X-dx,Z-dz),ry=dx?Math.PI/2:0,id=L.zone(X-dx,Z-dz)||'court',m=wallM[id];
-    box(m,X,Y+.22,Z,1,.44,.28,ry);box(m,X,Y+2.5,Z,1,1.2,.28,ry);for(const d of[-.48,.48])box(wood,X+(dz?d:0),Y+1.15,Z+(dx?d:0),.1,2.25,.25,ry);box(brass,X,Y+.48,Z,1.08,.12,.33,ry);
+    const Bk=L.backstage,h=ceiling[id],wide=2*Bk.half,depth=Bk.end-Bk.near,mid=(Bk.end+Bk.near)/2;
+    // Full-height, opaque jambs meet the interior walls, with enclosed
+    // backstage floor, roof and rear wall; no view into the world void.
+    box(m,X,Y+Bk.bottom/2,Z,1.04,Bk.bottom,1.02,ry);
+    box(m,X,Y+(h+Bk.top)/2,Z,1.04,h-Bk.top,1.02,ry);
+    for(const d of[-1,1]){
+     box(wood,X+dz*d*.55,Y+h/2,Z-dx*d*.55,.14,h,1.04,ry);
+     box(stone,X+dx*mid+dz*d*.56,Y+h/2,Z+dz*mid-dx*d*.56,.14,h,depth+.12,ry);
+    }
+    box(brass,X,Y+Bk.bottom-.05,Z,1.10,.10,1.04,ry);
+    box(dark,X+dx*mid,Y-.055,Z+dz*mid,wide+.28,.11,depth+.14,ry);
+    box(dark,X+dx*mid,Y+h-.045,Z+dz*mid,wide+.28,.12,depth+.14,ry);
+    box(stone,X+dx*(Bk.end+.07),Y+h/2,Z+dz*(Bk.end+.07),wide+.28,h,.14,ry);
     plankM[x+','+z]=[];for(let i=0;i<5;i++){const o=new T.Mesh(B,wood);o.position.set(X,Y+.60+i*.27,Z);o.scale.set(1.05,.17,.13);o.rotation.set(0,ry,((i%2)*2-1)*.08);o.castShadow=o.receiveShadow=true;S.add(o);plankM[x+','+z].push(o)}
-    // A real backstage landing, visible through the broken window.
-    box(dark,X+dx*2,Y-.05,Z+dz*2,dx?4:3,.1,dx?3:4);box(stone,X+dx*3.8,Y+1.5,Z+dz*3.8,dx?.2:3,3,dx?3:.2);
+
   }
   function sign(t,x,y,z,w,h,bg='#302b2d',ry=0){const c=document.createElement('canvas');c.width=512;c.height=128;const g=c.getContext('2d');g.fillStyle=bg;g.fillRect(0,0,512,128);g.strokeStyle='#c8ad75';g.lineWidth=5;g.strokeRect(8,8,496,112);g.fillStyle='#f1dbab';g.textAlign='center';g.textBaseline='middle';g.font='bold 45px Georgia, serif';g.fillText(t,256,66,475);const tx=new T.CanvasTexture(c);tx.encoding=T.sRGBEncoding;return mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map:tx,side:T.DoubleSide}),x,y,z,ry)}
   function poster(t,x,y,z,ry=0,col='#754338'){const c=document.createElement('canvas');c.width=256;c.height=384;const g=c.getContext('2d');g.fillStyle='#c2a878';g.fillRect(0,0,256,384);g.fillStyle=col;g.fillRect(10,10,236,364);const sky=g.createLinearGradient(0,0,0,300);sky.addColorStop(0,'#262d35');sky.addColorStop(1,'#c98e48');g.fillStyle=sky;g.fillRect(18,18,220,260);g.fillStyle='#eac27d';g.beginPath();g.arc(128,96,56,0,TAU);g.fill();g.fillStyle='#272b30';g.beginPath();g.moveTo(20,250);g.lineTo(85,150);g.lineTo(115,210);g.lineTo(168,128);g.lineTo(236,245);g.closePath();g.fill();g.fillStyle='#f4ddab';g.textAlign='center';g.font='bold 28px Georgia';g.fillText(t,128,321,222);g.font='15px serif';g.fillText('STUDIO ALPHA',128,351);const tx=new T.CanvasTexture(c);tx.encoding=T.sRGBEncoding;mesh(new T.PlaneGeometry(.76,1.12),new T.MeshBasicMaterial({map:tx,side:T.DoubleSide}),x,y,z,ry);}
@@ -133,7 +144,26 @@ const ZFStudioArt=(()=>{
   const ex=46,ez=39,ey=H(ex,ez);box(wood,47,ey+.48,40.4,2.1,.95,.75);box(dark,47,ey+1.10,40.4,1.8,.42,.17);for(const a of[-.52,.52]){cyl(iron,47+a,ey+1.53,40.42,.7,.13,.7,0,Math.PI/2);ring(brass,47+a,ey+1.53,40.5,.56,.56,.8)}hit(47,40.4,2.1,.75,ey,1.9);sign('MONTAGE 35 mm',46,ey+2.48,41.7,2.5,.39,'#3f3643',Math.PI);box(glow('#edc7aa'),48,ey+1.85,37.7,.15,.65,.92,Math.PI/2);
   // Basement: safe hideout, shelving, film terminal and unique reward chest.
   for(const [x,z]of [[9,40.5],[14.5,41.3]]){box(iron,x,.55,z,1.1,1.1,.45);for(let i=0;i<3;i++)box(steel,x,.32+i*.36,z,1.13,.07,.52);hit(x,z,1.12,.5,0,1.1)}
-  box(wood,12.5,.31,44.9,.94,.62,.58);box(brass,12.5,.69,44.9,.99,.14,.64);sign('ARCHIVES SECRÈTES',12,2.3,45.55,2.7,.43,'#263b42',Math.PI);hit(12.5,44.9,.94,.58,0,.8);
+  const archiveLamps={},archiveReward=L.items.find(i=>i[2]==='reward'),rx=archiveReward[0]+.5,rz=archiveReward[1]+.5-.02;
+  box(wood,rx,.31,rz,.94,.62,.58);box(brass,rx,.55,rz,.99,.08,.64);
+  const lid=new T.Group();lid.position.set(rx,.62,rz+.30);S.add(lid);
+  const lidMesh=new T.Mesh(B,wood);lidMesh.scale.set(.98,.13,.64);lidMesh.position.set(0,.065,-.30);lid.add(lidMesh);
+  const lock=new T.Mesh(B,brass);lock.scale.set(.20,.15,.07);lock.position.set(0,.01,-.63);lid.add(lock);
+  const coil=new T.Group();coil.position.set(rx,.76,rz);S.add(coil);
+  const core=new T.Mesh(C,iron);core.scale.set(.12,.22,.12);coil.add(core);
+  for(let i=0;i<4;i++){const o=new T.Mesh(Torus,glow('#70e9f2'));o.scale.set(.35,.35,.35);o.rotation.x=Math.PI/2;o.position.y=i*.065;coil.add(o)}coil.visible=false;
+  sign('ARCHIVES SECRÈTES',12,2.3,45.55,2.7,.43,'#263b42',Math.PI);hit(rx,rz,.94,.58,0,.8);
+  for(const [x,z,k]of L.items.filter(i=>i[2].startsWith('archive_'))){
+   const [a,b]=L.wallDir(x,z),X=x+.5+a*.28,Z=z+.5+b*.28,ry=Math.atan2(-a,-b),clue=k==='archive_clue';
+   box(iron,X,.63,Z,.75,1.26,.34,ry);box(steel,X,1.29,Z,.84,.13,.40,ry);
+   const screen=new T.Mesh(B,new T.MeshBasicMaterial({color:'#bb5536'}));screen.position.set(X-a*.19,.97,Z-b*.19);screen.scale.set(.48,.24,.055);screen.rotation.y=ry;S.add(screen);archiveLamps[k]=screen;
+   sign(clue?'FICHE DE MONTAGE':L.archiveLabels[k],X-a*.205,1.47,Z-b*.205,.92,.21,'#263b42',ry).material.side=T.FrontSide;
+   // Reels, numbered canisters and a small physical button.
+   for(const v of[-.19,.19])cyl(brass,X+b*v-a*.22,1.13,Z-a*v-b*.22,.15,.065,.15,ry,Math.PI/2);
+   box(dark,X-a*.20,.65,Z-b*.20,.56,.11,.08,ry);
+   hit(X,Z,a?.17:.38,a?.38:.17,0,1.33);
+  }
+  function updateArchive(a){if(!a)return;for(const [k,lamp]of Object.entries(archiveLamps)){const active=k==='archive_clue'?a.clue:a.order.slice(0,a.progress).includes(k);lamp.material.color.set(active?'#55e6b5':'#bb5536')}lid.rotation.x=a.searched?1.42:0;coil.visible=a.searched&&!a.claimed;}
   // Real trusses crossing the studio yard, visible from every plateau.
   for(const [x,z]of [[26,16],[42,16],[26,30],[42,30]]){for(const a of[-.19,.19])for(const b of[-.19,.19])beam(iron,[x+a,0,z+b],[x+a,6.2,z+b],.075);for(let y=0;y<6;y+=.65){beam(iron,[x-.19,y,z-.19],[x+.19,y+.65,z-.19],.04);beam(iron,[x-.19,y,z+.19],[x+.19,y+.65,z+.19],.04)}}
   for(const z of[16,30]){for(const y of[5.85,6.2])beam(iron,[26,y,z],[42,y,z],.09);for(let x=26;x<42;x+=.8){beam(iron,[x,5.85,z],[x+.8,6.2,z],.045);beam(iron,[x,6.2,z],[x+.8,5.85,z],.045)}}
@@ -149,7 +179,7 @@ const ZFStudioArt=(()=>{
   for(const {g,m,a}of batches.values()){const o=new T.InstancedMesh(g,m,a.length);a.forEach((v,i)=>{if(v.isMatrix4)o.setMatrixAt(i,v);else{dummy.position.set(v[0],v[1],v[2]);dummy.rotation.set(v[7],v[6],v[8]);dummy.scale.set(v[3],v[4],v[5]);dummy.updateMatrix();o.setMatrixAt(i,dummy.matrix)}});o.instanceMatrix.needsUpdate=true;o.castShadow=a.some(v=>!v.isMatrix4&&v[4]>1.1&&v[3]>.3)&&!m.isMeshBasicMaterial&&!m.transparent;o.receiveShadow=true;S.add(o);decor.push(o);}
   // Two local lights, not dozens of expensive per-fixture lights.
   const key=new T.PointLight('#ffd29c',1.1,12,2),fill=new T.PointLight('#89b9d1',.5,10,2);S.add(key,fill);
-  let current='';return {update(p,dt){const id=L.zone(p.x,p.z);if(id!==current){current=id;key.color.set(id==='scifi'?'#55cffa':id==='secret'?'#7de1d6':id==='cemetery'?'#b4a1db':'#ffd4a2');fill.color.set(id==='scifi'?'#d679fb':'#94adcf')}key.position.set(p.x-1.6,p.y+2.8,p.z-1.4);fill.position.set(p.x+2.0,p.y+2.1,p.z+2.1);},stats:{batches:batches.size,obstacles:OB.length}};
+  let current='';return {updateArchive,update(p,dt){const id=L.zone(p.x,p.z);if(id!==current){current=id;key.color.set(id==='scifi'?'#55cffa':id==='secret'?'#7de1d6':id==='cemetery'?'#b4a1db':'#ffd4a2');fill.color.set(id==='scifi'?'#d679fb':'#94adcf')}key.position.set(p.x-1.6,p.y+2.8,p.z-1.4);fill.position.set(p.x+2.0,p.y+2.1,p.z+2.1);},stats:{batches:batches.size,obstacles:OB.length}};
  }
  return {build};
 })();
